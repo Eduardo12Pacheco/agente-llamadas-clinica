@@ -275,7 +275,13 @@ class PolicyGate:
                 args=immutable_args,
                 audit_events=(
                     *events,
-                    _audit("policy.allowed", tool=spec.name, rule=risk.rule_id, risk=risk.level),
+                    _audit(
+                        "policy.allowed",
+                        tool=spec.name,
+                        rule=risk.rule_id,
+                        risk=risk.level,
+                        args_hash=canonical_hash(spec, args),
+                    ),
                 ),
                 risk=risk,
             )
@@ -390,7 +396,13 @@ class PolicyGate:
             args=immutable_args,
             audit_events=(
                 *events,
-                _audit("policy.allowed", tool=spec.name, rule=risk.rule_id, risk=risk.level),
+                _audit(
+                    "policy.allowed",
+                    tool=spec.name,
+                    rule=risk.rule_id,
+                    risk=risk.level,
+                    args_hash=args_hash,
+                ),
             ),
             risk=risk,
         )

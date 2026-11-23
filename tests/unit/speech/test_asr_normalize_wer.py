@@ -39,6 +39,12 @@ def test_is_hallucination_accepts_real_speech() -> None:
     assert is_hallucination("Quisiera agendar una cita") is False
 
 
+def test_is_hallucination_accepts_a_cedula_read_back() -> None:
+    assert is_hallucination("2801234564") is False
+    assert is_hallucination("dos ocho cero uno dos tres cuatro cinco seis cuatro") is False
+    assert is_hallucination("123") is True
+
+
 def test_is_hallucination_low_confidence() -> None:
     assert is_hallucination("texto", no_speech_prob=0.7, avg_logprob=-1.2) is True
     assert is_hallucination("texto", no_speech_prob=0.5, avg_logprob=-1.2) is False

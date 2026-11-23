@@ -20,7 +20,7 @@ from clinic_voice_agent.domain.classification import strip_above
 from clinic_voice_agent.domain.clinic import BRANCHES, PRACTITIONERS
 from clinic_voice_agent.domain.identity import IdentityPolicy
 from clinic_voice_agent.domain.models import Classification
-from clinic_voice_agent.domain.policy.gate import GateCall
+from clinic_voice_agent.domain.policy.gate import GateCall, canonical_hash
 from clinic_voice_agent.domain.policy.redaction import redact
 from clinic_voice_agent.domain.speech.datetime_es import date_to_words, time_to_words
 from clinic_voice_agent.locale import es_ec
@@ -49,6 +49,12 @@ async def execute_tools_node(state: VoiceState, runtime: Runtime[CallRuntime]) -
     executed = 0
     failures = 0
     reply_override: str | None = None
+    approval = state.get("approval") or {}
+    approved_hash = (
+        str(approval.get("args_hash", ""))
+        if isinstance(approval, dict) and approval.get("status") == "approved"
+        else ""
+    )
     for item in state.get("approved_calls", []):
         name = str(item.get("name", ""))
         args = item.get("args") or {}
@@ -89,7 +95,16 @@ async def execute_tools_node(state: VoiceState, runtime: Runtime[CallRuntime]) -
             event="tool.executed",
             actor="tool-executor",
             call_id=state.get("call_id"),
-            payload={"tool": name, "fields": sorted(filtered)},
+            payload={
+                "tool": name,
+                "fields": sorted(filtered),
+                "args_hash": canonical_hash(name, args),
+                **(
+                    {"authorization": "approval", "approved_hash": approved_hash}
+                    if approved_hash
+                    else {}
+                ),
+            },
         )
         if ctx.events is not None:
             ctx.events.emit(

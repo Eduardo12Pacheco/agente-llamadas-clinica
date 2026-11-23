@@ -94,7 +94,7 @@ async def policy_gate_node(  # noqa: PLR0912 - documented D19 order
     decisions: list[Decision] = []
     risk = int(state.get("risk_score", 0) or 0)
 
-    for call in message.tool_calls:
+    for index, call in enumerate(message.tool_calls):
         name = str(call.get("name", ""))
         args = call.get("args") or {}
         call_id = str(call.get("id", ""))
@@ -103,8 +103,8 @@ async def policy_gate_node(  # noqa: PLR0912 - documented D19 order
             identity=identity,
             channel=_channel(state.get("channel")),
             now=ctx.clock.now(),
-            calls_this_turn=int(state.get("tool_calls_turn", 0) or 0),
-            calls_total=int(state.get("tool_calls_total", 0) or 0),
+            calls_this_turn=int(state.get("tool_calls_turn", 0) or 0) + index,
+            calls_total=int(state.get("tool_calls_total", 0) or 0) + index,
             confirmed_hash=state.get("confirmed_hash"),
             approval_granted_hash=approval_granted_hash,
             locked=bool(state.get("locked", False)),

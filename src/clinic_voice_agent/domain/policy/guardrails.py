@@ -33,9 +33,32 @@ _ZERO_WIDTH = str.maketrans(
 )
 
 
+_CONFUSABLES = str.maketrans(
+    {
+        "\u0430": "a",
+        "\u0435": "e",
+        "\u043e": "o",
+        "\u0440": "p",
+        "\u0441": "c",
+        "\u0445": "x",
+        "\u0443": "y",
+        "\u0456": "i",
+        "\u0455": "s",
+        "\u0501": "d",
+        "\u03b1": "a",
+        "\u03bf": "o",
+        "\u03b5": "e",
+        "\u03b9": "i",
+        "\u03bd": "v",
+        "\u03c1": "p",
+        "\u03c4": "t",
+    }
+)
+
+
 def normalize_for_guardrails(text: str) -> str:
-    """NFKC, strip zero-width/bidi characters, accent-fold, lower-case."""
-    stripped = text.translate(_ZERO_WIDTH)
+    """NFKC, strip zero-width/bidi, map lookalikes, accent-fold, lower-case."""
+    stripped = text.translate(_ZERO_WIDTH).translate(_CONFUSABLES)
     decomposed = unicodedata.normalize("NFKD", stripped)
     folded = decomposed.encode("ascii", "ignore").decode("ascii").lower()
     return re.sub(r"\s+", " ", folded).strip()

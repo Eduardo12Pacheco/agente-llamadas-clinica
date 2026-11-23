@@ -12,6 +12,7 @@ _WHITESPACE = re.compile(r"\s+")
 _NON_WORD = re.compile(r"[^\w\s]")
 _DIGITS_ONLY = re.compile(r"^\d+$")
 _MIN_LETTERS = 2
+_MIN_DIGIT_LETTERS = 6
 _NO_SPEECH_THRESHOLD = 0.6
 _AVG_LOGPROB_THRESHOLD = -1.0
 
@@ -119,6 +120,9 @@ def is_hallucination(
 ) -> bool:
     """Detect empty, blocklisted or low-confidence Whisper output (D7)."""
     canonical = _canonical(text)
+    # A pure digit string is a cédula/phone read-back, not Whisper noise.
+    if _DIGITS_ONLY.match(canonical) and len(canonical) >= _MIN_DIGIT_LETTERS:
+        return False
     if sum(char.isalpha() for char in canonical) < _MIN_LETTERS:
         return True
     if canonical in _HALLUCINATIONS:
