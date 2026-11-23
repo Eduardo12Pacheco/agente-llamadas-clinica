@@ -1,0 +1,24 @@
+llm:
+  - tool_calls:
+      - name: find_available_slots
+        args:
+          service: LIM
+          branch: URD
+          date_from: "2026-12-02"
+          date_to: "2026-12-09"
+  - text: "Con gusto. Tengo dos turnos disponibles para limpieza dental. ¿Le sirve el primero?"
+  - tool_calls:
+      - name: book_appointment
+        args:
+          service: LIM
+          branch: "$slot_branch[0]"
+          start_at: "$slot_start[0]"
+          practitioner_id: "$slot_practitioner[0]"
+  - tool_calls:
+      - name: book_appointment
+        args:
+          service: LIM
+          branch: URD
+          start_at: "2026-12-02T10:30:00-05:00"
+          practitioner_id: D01
+  - text: "Con gusto. Que tenga un buen día."

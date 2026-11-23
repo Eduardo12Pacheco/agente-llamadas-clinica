@@ -1,0 +1,9 @@
+# patient: P0003
+Hola, quiero agendar una limpieza dental
+El primero está bien
+{cedula_words}
+sí
+{dob_words}
+sí
+sí
+No, eso es todo. Gracias
