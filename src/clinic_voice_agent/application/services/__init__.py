@@ -12,6 +12,7 @@ from clinic_voice_agent.application.ports import (
     CallRepository,
     PatientRepository,
     TicketRepository,
+    TraceRepository,
 )
 from clinic_voice_agent.application.services.approvals import ApprovalService
 from clinic_voice_agent.application.services.booking import BookingService
@@ -33,6 +34,7 @@ class ServiceBundle:
     tickets: TicketRepository
     approvals_repo: ApprovalRepository
     calls_repo: CallRepository
+    traces: TraceRepository
     attempts: AttemptRepository
     audit: AuditLogPort
     clock: Clock

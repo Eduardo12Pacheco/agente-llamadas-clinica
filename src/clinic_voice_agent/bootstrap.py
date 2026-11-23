@@ -20,6 +20,7 @@ from clinic_voice_agent.adapters.llm.fake import FakeChatModelPort, load_script
 from clinic_voice_agent.adapters.llm.ollama import OllamaChatModelPort
 from clinic_voice_agent.adapters.llm.openai import OpenAIChatModelPort
 from clinic_voice_agent.adapters.persistence.audit import SqliteAuditLog
+from clinic_voice_agent.adapters.persistence.db import make_engine, upgrade_to_head
 from clinic_voice_agent.adapters.persistence.repositories import (
     AppointmentRepository,
     ApprovalRepository,
@@ -27,9 +28,11 @@ from clinic_voice_agent.adapters.persistence.repositories import (
     CallRepository,
     PatientRepository,
     TicketRepository,
+    TraceRepository,
 )
 from clinic_voice_agent.adapters.persistence.secrets import FileSecretStore
 from clinic_voice_agent.adapters.vectorstore.sqlite_vec_index import KnowledgeIndex
+from clinic_voice_agent.application.agent import AgentPorts, ClinicVoiceAgent
 from clinic_voice_agent.application.ports import (
     AuditLogPort,
     ChatModelPort,
@@ -48,8 +51,10 @@ from clinic_voice_agent.application.services.identity import IdentityService
 from clinic_voice_agent.application.services.patients import PatientService
 from clinic_voice_agent.application.services.privacy import PrivacyService
 from clinic_voice_agent.application.services.scheduling import SchedulingService
+from clinic_voice_agent.application.tools.catalog import build_tools
+from clinic_voice_agent.application.tools.impl import ToolExecutor
 from clinic_voice_agent.config import Settings
-from clinic_voice_agent.domain.clock import Clock
+from clinic_voice_agent.domain.clock import DEMO_NOW, Clock, OffsetClock, SystemClock
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,6 +182,7 @@ def build_services(
         tickets=tickets,
         approvals_repo=approvals,
         calls_repo=calls,
+        traces=TraceRepository(engine),
         attempts=attempts,
         audit=resolved_audit,
         clock=clock,
@@ -194,6 +200,51 @@ def build_services(
     )
 
 
+def build_agent(settings: Settings, ports: AgentPorts | None = None) -> ClinicVoiceAgent:
+    """Build the SDK facade with the configured adapters and services (T9)."""
+    resolved = ports or AgentPorts()
+    _ = settings.data_dir
+    engine = make_engine(settings.data_dir)
+    upgrade_to_head(settings.data_dir)
+    clock: Clock
+    if resolved.clock is not None:
+        clock = resolved.clock
+    elif settings.demo:
+        clock = OffsetClock(DEMO_NOW)
+    else:
+        clock = SystemClock()
+    secret_store = FileSecretStore(settings.secrets_path)
+    services = resolved.services or build_services(
+        engine, clock, settings, secret_store=secret_store
+    )
+    chat_model = resolved.chat_model or build_chat_model(settings, secret_store=secret_store)
+    embedder = build_embedder(settings, secret_store=secret_store)
+    knowledge = resolved.knowledge
+
+    async def knowledge_factory() -> KnowledgeSearchPort:
+        bundle = await build_knowledge(
+            settings,
+            engine,
+            embedder=embedder,
+            secret_store=secret_store,
+            ingest=True,
+        )
+        return bundle.public
+
+    return ClinicVoiceAgent(
+        settings,
+        services=services,
+        chat_model=chat_model,
+        tool_executor=ToolExecutor(services, kb=knowledge),
+        clock=clock,
+        traces=resolved.traces or TraceRepository(engine),
+        knowledge=knowledge,
+        knowledge_factory=None if knowledge is not None else knowledge_factory,
+        event_bus=resolved.event_bus,
+        tools=build_tools(),
+    )
+
+
 def resource_kb_root() -> Path:
     """Filesystem location of the bundled knowledge base (source checkouts)."""
     from importlib.resources import files  # noqa: PLC0415 - cheap, avoids import cost
@@ -203,6 +254,7 @@ def resource_kb_root() -> Path:
 
 __all__ = [
     "KnowledgeBundle",
+    "build_agent",
     "build_chat_model",
     "build_embedder",
     "build_knowledge",

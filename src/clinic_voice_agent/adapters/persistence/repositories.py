@@ -688,6 +688,26 @@ class ApprovalRepository:
             result = session.execute(statement)
             return int(getattr(result, "rowcount", 0) or 0)
 
+    def mark_expired(self, approval_id: str, *, at: datetime) -> bool:
+        statement = (
+            update(Approval)
+            .where(Approval.id == approval_id, Approval.status == "pending")
+            .values(status="expired", decided_at=at, decision_reason="timeout")
+        )
+        with session_scope(self._engine) as session:
+            result = session.execute(statement)
+            return bool(getattr(result, "rowcount", 0))
+
+    def mark_unfulfilled(self, approval_id: str, *, at: datetime) -> bool:
+        statement = (
+            update(Approval)
+            .where(Approval.id == approval_id)
+            .values(status="unfulfilled_call_ended", decided_at=at)
+        )
+        with session_scope(self._engine) as session:
+            result = session.execute(statement)
+            return bool(getattr(result, "rowcount", 0))
+
     def next_id(self) -> str:
         return _next_sequential_id(self._engine, Approval, "AP")
 

@@ -116,5 +116,13 @@ class CallService:
         """Store the post-call summary on the call row."""
         return self._calls.update(call_id, summary=summary)
 
+    def mark_verified(self, call_id: str, *, patient_id: str) -> bool:
+        """Remember the verified patient on the call row (P1/P2 only)."""
+        return self._calls.update(call_id, patient_id=patient_id, verified=True)
+
+    def mark_progress(self, call_id: str, *, owner: str, risk_score: int) -> bool:
+        """Persist the live owner and risk score of the call (T9)."""
+        return self._calls.update(call_id, owner=owner, risk_score=max(0, risk_score))
+
 
 __all__ = ["CallService"]
