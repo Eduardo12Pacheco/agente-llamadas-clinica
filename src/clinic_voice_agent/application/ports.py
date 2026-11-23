@@ -60,7 +60,11 @@ class PatientRepository(Protocol):
 
     def search(self, query: str, *, limit: int = 20) -> list[PatientRecord]: ...
 
+    def list_for_guardian(self, guardian_id: str) -> list[PatientRecord]: ...
+
     def anonymize(self, patient_id: str, *, now: datetime) -> bool: ...
+
+    def anonymize_clinical(self, patient_id: str) -> bool: ...
 
 
 class AppointmentRepository(Protocol):
@@ -100,9 +104,21 @@ class AppointmentRepository(Protocol):
         updated_at: datetime,
     ) -> bool: ...
 
+    def update_schedule(
+        self,
+        appointment_id: str,
+        *,
+        start_at: datetime,
+        end_at: datetime,
+        practitioner_id: str,
+        updated_at: datetime,
+    ) -> bool: ...
+
     def add_change(self, change: AppointmentChangeRecord) -> AppointmentChangeRecord: ...
 
-    def count_changes_last_24h(self, appointment_id: str, now: datetime) -> int: ...
+    def count_changes_last_24h(
+        self, appointment_id: str, now: datetime, *, kind: str | None = None
+    ) -> int: ...
 
 
 class CallRepository(Protocol):
@@ -143,6 +159,8 @@ class TicketRepository(Protocol):
         self, ticket_id: str, status: str, *, assigned_to: str | None = None
     ) -> bool: ...
 
+    def next_id(self) -> str: ...
+
 
 class ApprovalRepository(Protocol):
     """Persistence operations for human approvals."""
@@ -164,6 +182,8 @@ class ApprovalRepository(Protocol):
     ) -> ApprovalRecord | None: ...
 
     def expire_due(self, now: datetime) -> int: ...
+
+    def next_id(self) -> str: ...
 
 
 class TraceRepository(Protocol):

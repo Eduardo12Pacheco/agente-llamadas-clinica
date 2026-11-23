@@ -15,6 +15,7 @@ from clinic_voice_agent.adapters.persistence.models import (
     AppSetting,
     Call,
     CallTurn,
+    ClinicalRecord,
     EvalRun,
     IdentityAttempt,
     Patient,
@@ -37,6 +38,17 @@ from clinic_voice_agent.domain.models import (
     TraceRecord,
     UserRecord,
 )
+
+
+def _next_sequential_id(engine: Engine, model: Any, prefix: str) -> str:
+    """Return the next zero-padded identifier (``T0001``, ``AP0001``)."""
+    with session_scope(engine) as session:
+        current = session.scalar(select(model.id).order_by(model.id.desc()).limit(1))
+    if current is None:
+        return f"{prefix}0001"
+    suffix = str(current)[len(prefix) :]
+    number = int(suffix) if suffix.isdigit() else 0
+    return f"{prefix}{number + 1:04d}"
 
 
 def _patient_record(row: Patient) -> PatientRecord:
@@ -251,6 +263,11 @@ class PatientRepository:
         with session_scope(self._engine) as session:
             return [_patient_record(row) for row in session.scalars(statement)]
 
+    def list_for_guardian(self, guardian_id: str) -> list[PatientRecord]:
+        statement = select(Patient).where(Patient.guardian_id == guardian_id).order_by(Patient.id)
+        with session_scope(self._engine) as session:
+            return [_patient_record(row) for row in session.scalars(statement)]
+
     def anonymize(self, patient_id: str, *, now: datetime) -> bool:
         with session_scope(self._engine) as session:
             row = session.get(Patient, patient_id)
@@ -263,6 +280,17 @@ class PatientRepository:
             row.insurer = None
             row.guardian_id = None
             row.erased_at = now
+            return True
+
+    def anonymize_clinical(self, patient_id: str) -> bool:
+        with session_scope(self._engine) as session:
+            row = session.get(ClinicalRecord, patient_id)
+            if row is None:
+                return False
+            row.allergies = ""
+            row.treatment_plan = ""
+            row.notes = ""
+            row.last_diagnosis = ""
             return True
 
 
@@ -367,6 +395,25 @@ class AppointmentRepository:
                 row.cancelled_reason = cancelled_reason
             return True
 
+    def update_schedule(
+        self,
+        appointment_id: str,
+        *,
+        start_at: datetime,
+        end_at: datetime,
+        practitioner_id: str,
+        updated_at: datetime,
+    ) -> bool:
+        with session_scope(self._engine) as session:
+            row = session.get(Appointment, appointment_id)
+            if row is None:
+                return False
+            row.start_at = start_at
+            row.end_at = end_at
+            row.practitioner_id = practitioner_id
+            row.updated_at = updated_at
+            return True
+
     def add_change(self, change: AppointmentChangeRecord) -> AppointmentChangeRecord:
         with session_scope(self._engine) as session:
             row = AppointmentChange(
@@ -379,7 +426,9 @@ class AppointmentRepository:
             session.flush()
             return _change_record(row)
 
-    def count_changes_last_24h(self, appointment_id: str, now: datetime) -> int:
+    def count_changes_last_24h(
+        self, appointment_id: str, now: datetime, *, kind: str | None = None
+    ) -> int:
         since = now - timedelta(hours=24)
         statement = (
             select(func.count())
@@ -389,6 +438,8 @@ class AppointmentRepository:
                 AppointmentChange.at >= since,
             )
         )
+        if kind is not None:
+            statement = statement.where(AppointmentChange.kind == kind)
         with session_scope(self._engine) as session:
             return int(session.scalar(statement) or 0)
 
@@ -555,6 +606,9 @@ class TicketRepository:
                 row.assigned_to = assigned_to
             return True
 
+    def next_id(self) -> str:
+        return _next_sequential_id(self._engine, Ticket, "T")
+
 
 class ApprovalRepository:
     """SQLite implementation of :class:`application.ports.ApprovalRepository`."""
@@ -633,6 +687,9 @@ class ApprovalRepository:
         with session_scope(self._engine) as session:
             result = session.execute(statement)
             return int(getattr(result, "rowcount", 0) or 0)
+
+    def next_id(self) -> str:
+        return _next_sequential_id(self._engine, Approval, "AP")
 
 
 class TraceRepository:
