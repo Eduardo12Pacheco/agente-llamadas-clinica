@@ -122,6 +122,9 @@ class ApprovalOut(BaseModel):
     decided_at: datetime | None = None
     decision_reason: str | None = None
     countdown_s: int | None = None
+    patient_id: str | None = None
+    patient_name: str | None = None
+    call_active: bool = False
 
 
 class ApprovalDecisionRequest(BaseModel):
@@ -194,6 +197,16 @@ class TraceOut(BaseModel):
     spans: list[dict[str, Any]] = Field(default_factory=list)
 
 
+class EvalResultOut(BaseModel):
+    id: str
+    title: str = ""
+    passed: bool = False
+    failures: list[str] = Field(default_factory=list)
+    replies: list[str] = Field(default_factory=list)
+    tools_called: list[str] = Field(default_factory=list)
+    identity_status: str | None = None
+
+
 class EvalRunOut(BaseModel):
     id: int
     kind: str
@@ -201,6 +214,7 @@ class EvalRunOut(BaseModel):
     model: str
     summary: dict[str, Any] = Field(default_factory=dict)
     report_path: str | None = None
+    results: list[EvalResultOut] = Field(default_factory=list)
 
 
 class EvalScenarioOut(BaseModel):
@@ -257,6 +271,28 @@ class TransferOut(BaseModel):
 
 class OkOut(BaseModel):
     ok: bool = True
+
+
+class PolicyToolOut(BaseModel):
+    tool: str
+    purpose: str
+    requires_verified: bool
+    risk: str
+    approval: bool
+    readback: bool
+
+
+class PrivacyEraseOut(BaseModel):
+    ok: bool = True
+    patient_id: str
+
+
+class SeedOut(BaseModel):
+    ok: bool = True
+    patients: int
+    appointments: int
+    minors: int
+    clinical_records: int
 
 
 __all__ = [

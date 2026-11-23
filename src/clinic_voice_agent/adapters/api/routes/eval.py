@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException, status
 
 from clinic_voice_agent.adapters.api.deps import AuthDep, StateDep, WriteAuthDep
 from clinic_voice_agent.adapters.api.schemas import (
+    EvalResultOut,
     EvalRunAccepted,
     EvalRunOut,
     EvalRunRequest,
@@ -27,6 +28,34 @@ def _scenario_dir() -> Path:
     return Path(str(files("clinic_voice_agent") / "resources" / "evals" / "scenarios"))
 
 
+def _results(record: EvalRunRecord) -> list[EvalResultOut]:
+    if not record.report_path:
+        return []
+    path = Path(record.report_path)
+    if not path.is_file():
+        return []
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    rows = raw.get("results") if isinstance(raw, dict) else None
+    if not isinstance(rows, list):
+        return []
+    return [
+        EvalResultOut(
+            id=str(row.get("id", "")),
+            title=str(row.get("title", "")),
+            passed=bool(row.get("passed")),
+            failures=[str(item) for item in row.get("failures", [])],
+            replies=[str(item) for item in row.get("replies", [])],
+            tools_called=[str(item) for item in row.get("tools_called", [])],
+            identity_status=row.get("identity_status"),
+        )
+        for row in rows
+        if isinstance(row, dict)
+    ]
+
+
 def _run_out(record: EvalRunRecord) -> EvalRunOut:
     return EvalRunOut(
         id=record.id,
@@ -35,6 +64,7 @@ def _run_out(record: EvalRunRecord) -> EvalRunOut:
         model=record.model,
         summary=dict(record.summary),
         report_path=record.report_path,
+        results=_results(record),
     )
 
 

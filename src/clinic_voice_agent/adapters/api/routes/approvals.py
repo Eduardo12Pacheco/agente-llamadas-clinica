@@ -6,7 +6,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Query, status
 
-from clinic_voice_agent.adapters.api.deps import AuthDep, StateDep, WriteAuthDep
+from clinic_voice_agent.adapters.api.deps import AppState, AuthDep, StateDep, WriteAuthDep
 from clinic_voice_agent.adapters.api.schemas import ApprovalDecisionRequest, ApprovalOut
 from clinic_voice_agent.application.services.approvals import ApprovalError, ApprovalNotFound
 from clinic_voice_agent.domain.models import ApprovalRecord
@@ -14,8 +14,14 @@ from clinic_voice_agent.domain.models import ApprovalRecord
 router = APIRouter(prefix="/approvals", tags=["approvals"])
 
 
-def _out(record: ApprovalRecord, *, now: datetime) -> ApprovalOut:
+def _out(record: ApprovalRecord, *, now: datetime, state: AppState) -> ApprovalOut:
     countdown = max(0, int((record.expires_at - now).total_seconds()))
+    call = state.services.calls_repo.get(record.call_id)
+    patient = (
+        state.services.patients.get(call.patient_id)
+        if call is not None and call.patient_id is not None
+        else None
+    )
     return ApprovalOut(
         id=record.id,
         call_id=record.call_id,
@@ -30,6 +36,9 @@ def _out(record: ApprovalRecord, *, now: datetime) -> ApprovalOut:
         decided_at=record.decided_at,
         decision_reason=record.decision_reason,
         countdown_s=countdown if record.status == "pending" else None,
+        patient_id=call.patient_id if call is not None else None,
+        patient_name=patient.full_name if patient is not None else None,
+        call_active=bool(call is not None and call.status == "active"),
     )
 
 
@@ -47,7 +56,7 @@ async def list_approvals(
         if status_filter == "pending"
         else state.services.approvals_repo.list_all(status=status_filter)
     )
-    return [_out(record, now=now) for record in records]
+    return [_out(record, now=now, state=state) for record in records]
 
 
 @router.post("/{approval_id}/decision", response_model=ApprovalOut)
@@ -88,7 +97,7 @@ async def decide(
         updated.call_id,
         {"approval_id": updated.id, "status": updated.status},
     )
-    return _out(updated, now=state.clock.now())
+    return _out(updated, now=state.clock.now(), state=state)
 
 
 __all__ = ["router"]

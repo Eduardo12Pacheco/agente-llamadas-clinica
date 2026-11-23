@@ -43,6 +43,9 @@ EXPECTED_PATHS = {
     "/api/v1/tts/preview",
     "/api/v1/sim/scenarios",
     "/api/v1/sim/scenarios/{scenario_id}/play",
+    "/api/v1/policy/tools",
+    "/api/v1/privacy/erase/{patient_id}",
+    "/api/v1/admin/seed",
 }
 
 

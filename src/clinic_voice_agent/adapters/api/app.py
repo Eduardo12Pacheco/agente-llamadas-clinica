@@ -19,6 +19,7 @@ from clinic_voice_agent.adapters.api import events, ws_call, ws_twilio
 from clinic_voice_agent.adapters.api.auth import AuthService
 from clinic_voice_agent.adapters.api.deps import AppState
 from clinic_voice_agent.adapters.api.routes import (
+    admin,
     appointments,
     approvals,
     audit,
@@ -26,6 +27,7 @@ from clinic_voice_agent.adapters.api.routes import (
     calls,
     health,
     patients,
+    policy,
     sim,
     sip,
     traces,
@@ -214,6 +216,8 @@ def _include_routes(app: FastAPI) -> None:
         patients,
         audit,
         traces,
+        policy,
+        admin,
         eval_routes,
         settings_routes,
         sip,
