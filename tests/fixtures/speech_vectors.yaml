@@ -1,0 +1,202 @@
+# Table vectors for the Spanish (Ecuador) speech toolkit (S16-S20, D16-D17).
+# Every expected value here was derived from the plan's reference rules.
+numbers:
+  - {n: 0, words: cero}
+  - {n: 1, words: uno}
+  - {n: 2, words: dos}
+  - {n: 5, words: cinco}
+  - {n: 10, words: diez}
+  - {n: 15, words: quince}
+  - {n: 16, words: dieciséis}
+  - {n: 20, words: veinte}
+  - {n: 21, words: veintiuno}
+  - {n: 22, words: veintidós}
+  - {n: 29, words: veintinueve}
+  - {n: 30, words: treinta}
+  - {n: 31, words: treinta y uno}
+  - {n: 40, words: cuarenta}
+  - {n: 99, words: noventa y nueve}
+  - {n: 100, words: cien}
+  - {n: 101, words: ciento uno}
+  - {n: 110, words: ciento diez}
+  - {n: 150, words: ciento cincuenta}
+  - {n: 199, words: ciento noventa y nueve}
+  - {n: 200, words: doscientos}
+  - {n: 500, words: quinientos}
+  - {n: 999, words: novecientos noventa y nueve}
+  - {n: 1000, words: mil}
+  - {n: 1001, words: mil uno}
+  - {n: 1995, words: mil novecientos noventa y cinco}
+  - {n: 2000, words: dos mil}
+  - {n: 2026, words: dos mil veintiséis}
+  - {n: 21000, words: veintiún mil}
+  - {n: 101000, words: ciento un mil}
+  - {n: 100000, words: cien mil}
+  - {n: 999999, words: novecientos noventa y nueve mil novecientos noventa y nueve}
+number_forms:
+  - {n: 1, form: un, words: un}
+  - {n: 1, form: una, words: una}
+  - {n: 21, form: un, words: veintiún}
+  - {n: 21, form: una, words: veintiuna}
+  - {n: 200, form: una, words: doscientas}
+  - {n: 500, form: una, words: quinientas}
+words_to_number:
+  - {text: cero, value: 0}
+  - {text: uno, value: 1}
+  - {text: veintiún, value: 21}
+  - {text: veintidós, value: 22}
+  - {text: treinta, value: 30}
+  - {text: treinta y uno, value: 31}
+  - {text: noventa y nueve, value: 99}
+  - {text: cien, value: 100}
+  - {text: ciento uno, value: 101}
+  - {text: doscientos, value: 200}
+  - {text: doscientas, value: 200}
+  - {text: quinientos, value: 500}
+  - {text: mil, value: 1000}
+  - {text: mil novecientos noventa y cinco, value: 1995}
+  - {text: dos mil veintiséis, value: 2026}
+  - {text: veintiún mil, value: 21000}
+  - {text: ciento un mil, value: 101000}
+  - {text: cien mil, value: 100000}
+  - {text: novecientos noventa y nueve mil novecientos noventa y nueve, value: 999999}
+  - {text: hola, value: null}
+  - {text: mil hola, value: null}
+money:
+  - {amount: "0.00", words: cero dólares}
+  - {amount: "0.01", words: un centavo}
+  - {amount: "0.50", words: cincuenta centavos}
+  - {amount: "1.00", words: un dólar}
+  - {amount: "1.50", words: un dólar con cincuenta centavos}
+  - {amount: "2.00", words: dos dólares}
+  - {amount: "21.00", words: veintiún dólares}
+  - {amount: "25.00", words: veinticinco dólares}
+  - {amount: "40.00", words: cuarenta dólares}
+  - {amount: "55.50", words: cincuenta y cinco dólares con cincuenta centavos}
+  - {amount: "180.00", words: ciento ochenta dólares}
+  - {amount: "280.00", words: doscientos ochenta dólares}
+  - {amount: "999.99", words: novecientos noventa y nueve dólares con noventa y nueve centavos}
+times:
+  - {time: "00:00", words: las doce de la noche}
+  - {time: "00:15", words: las doce y cuarto de la madrugada}
+  - {time: "00:45", words: la una menos cuarto de la madrugada}
+  - {time: "01:00", words: la una de la madrugada}
+  - {time: "01:30", words: la una y media de la madrugada}
+  - {time: "05:59", words: las cinco y cincuenta y nueve de la madrugada}
+  - {time: "06:00", words: las seis de la mañana}
+  - {time: "08:00", words: las ocho de la mañana}
+  - {time: "09:05", words: las nueve y cinco de la mañana}
+  - {time: "10:15", words: las diez y cuarto de la mañana}
+  - {time: "10:45", words: las once menos cuarto de la mañana}
+  - {time: "11:45", words: las doce menos cuarto de la mañana}
+  - {time: "12:00", words: las doce del mediodía}
+  - {time: "12:15", words: las doce y cuarto de la tarde}
+  - {time: "12:45", words: la una menos cuarto de la tarde}
+  - {time: "13:00", words: la una de la tarde}
+  - {time: "13:30", words: la una y media de la tarde}
+  - {time: "15:45", words: las cuatro menos cuarto de la tarde}
+  - {time: "18:45", words: las siete menos cuarto de la tarde}
+  - {time: "19:00", words: las siete de la noche}
+  - {time: "22:30", words: las diez y media de la noche}
+  - {time: "23:45", words: las doce menos cuarto de la noche}
+dates:
+  - {date: "2026-12-01", today: "2026-12-01", words: hoy}
+  - {date: "2026-12-02", today: "2026-12-01", words: mañana miércoles dos de diciembre}
+  - {date: "2026-12-03", today: "2026-12-01", words: pasado mañana jueves tres de diciembre}
+  - {date: "2026-12-04", today: "2026-12-01", words: el viernes cuatro de diciembre}
+  - {date: "2026-12-09", today: "2026-12-01", words: el miércoles nueve de diciembre}
+  - {date: "2026-12-31", today: "2026-12-01", words: el jueves treinta y uno de diciembre}
+  - {date: "2026-01-01", today: "2026-12-01", words: el jueves primero de enero}
+  - {date: "2026-11-02", today: "2026-12-01", words: el lunes dos de noviembre}
+  - {date: "2027-01-01", today: "2026-12-01", words: el viernes primero de enero de dos mil veintisiete}
+  - {date: "2025-03-15", today: "2026-12-01", words: el sábado quince de marzo de dos mil veinticinco}
+birthdates:
+  - {date: "1995-03-15", words: quince de marzo de mil novecientos noventa y cinco}
+  - {date: "2005-01-01", words: primero de enero de dos mil cinco}
+  - {date: "2026-12-02", words: dos de diciembre de dos mil veintiséis}
+  - {date: "1980-07-04", words: cuatro de julio de mil novecientos ochenta}
+  - {date: "2000-12-31", words: treinta y uno de diciembre de dos mil}
+digits:
+  - {digits: "2801234564", group: 0, words: dos ocho cero uno dos tres cuatro cinco seis cuatro}
+  - {digits: "2801234564", group: 2, words: "dos ocho, cero uno, dos tres, cuatro cinco, seis cuatro"}
+  - {digits: "2801234564", group: 3, words: "dos ocho cero, uno dos tres, cuatro cinco seis, cuatro"}
+  - {digits: "0990000100", group: 3, words: "cero nueve nueve, cero cero cero, cero uno cero, cero"}
+  - {digits: "", group: 2, words: ""}
+phones:
+  - {phone: "+593 99 000 0911", words: "más cinco nueve tres, nueve nueve cero, cero cero cero, nueve uno uno"}
+  - {phone: "0990000100", words: "cero nueve nueve, cero cero cero, cero uno cero, cero"}
+cedulas:
+  - {cedula: "2801234564", words: "dos ocho, cero uno, dos tres, cuatro cinco, seis cuatro"}
+spoken_digits:
+  - {text: dos ocho cero uno, digits: "2801"}
+  - {text: veintiocho cero uno veintitrés, digits: "280123"}
+  - {text: doble cero, digits: "00"}
+  - {text: 28 01 23, digits: "280123"}
+  - {text: "mi cédula es dos, ocho, cero, uno", digits: "2801"}
+  - {text: noventa y cinco, digits: "95"}
+  - {text: treinta y uno, digits: "31"}
+  - {text: diez, digits: "10"}
+  - {text: veintinueve, digits: "29"}
+  - {text: cuarenta, digits: "40"}
+  - {text: doble dos, digits: "22"}
+  - {text: doble cero uno, digits: "001"}
+  - {text: hola, digits: ""}
+  - {text: cero cero cero, digits: "000"}
+  - {text: setenta y siete, digits: "77"}
+  - {text: veintiuno, digits: "21"}
+extract_cedula:
+  - {text: "mi cédula es 1710034065", digits: "1710034065"}
+  - {text: dos ocho cero uno dos tres cuatro cinco seis cuatro, digits: "2801234564"}
+  - {text: "17100340", digits: null}
+  - {text: "17100340655", digits: null}
+  - {text: no tengo, digits: null}
+spoken_dates:
+  - {text: 15 de marzo de 1995, today: "2026-12-01", date: "1995-03-15"}
+  - {text: quince de marzo de mil novecientos noventa y cinco, today: "2026-12-01", date: "1995-03-15"}
+  - {text: 15/03/1995, today: "2026-12-01", date: "1995-03-15"}
+  - {text: 15-03-1995, today: "2026-12-01", date: "1995-03-15"}
+  - {text: 15 marzo 1995, today: "2026-12-01", date: "1995-03-15"}
+  - {text: 15 03 95, today: "2026-12-01", date: "1995-03-15"}
+  - {text: 15 03 05, today: "2026-12-01", date: "2005-03-15"}
+  - {text: primero de enero de dos mil cinco, today: "2026-12-01", date: "2005-01-01"}
+  - {text: quince tres noventa y cinco, today: "2026-12-01", date: "1995-03-15"}
+  - {text: 31 de febrero de 2020, today: "2026-12-01", date: null}
+  - {text: 32 de enero de 2020, today: "2026-12-01", date: null}
+  - {text: 15 de meses de 1995, today: "2026-12-01", date: null}
+  - {text: hola, today: "2026-12-01", date: null}
+  - {text: 15 de diciembre de 2026, today: "2026-12-01", date: "2026-12-15"}
+  - {text: diez de octubre de mil novecientos noventa y nueve, today: "2026-12-01", date: "1999-10-10"}
+  - {text: 29 de febrero de 2024, today: "2026-12-01", date: "2024-02-29"}
+  - {text: 29 de febrero de 2023, today: "2026-12-01", date: null}
+confirmations:
+  - {text: sí, result: "yes"}
+  - {text: "Si, por favor", result: "yes"}
+  - {text: claro que sí, result: "yes"}
+  - {text: correcto, result: "yes"}
+  - {text: así es, result: "yes"}
+  - {text: confirmo, result: "yes"}
+  - {text: de acuerdo, result: "yes"}
+  - {text: ok, result: "yes"}
+  - {text: está bien, result: "yes"}
+  - {text: perfecto, result: "yes"}
+  - {text: efectivamente, result: "yes"}
+  - {text: "no", result: "no"}
+  - {text: "no, gracias", result: "no"}
+  - {text: incorrecto, result: "no"}
+  - {text: negativo, result: "no"}
+  - {text: está mal, result: "no"}
+  - {text: no está bien, result: "no"}
+  - {text: cambiar, result: "no"}
+  - {text: "no, está bien", result: "unknown"}
+  - {text: "sí, no", result: "unknown"}
+  - {text: quizás, result: "unknown"}
+  - {text: "", result: "unknown"}
+  - {text: no sé, result: "unknown"}
+goodbyes:
+  - {text: "Eso es todo, gracias.", result: true}
+  - {text: "No, eso es todo. Gracias", result: true}
+  - {text: "Gracias, nada más.", result: true}
+  - {text: "Hasta luego", result: true}
+  - {text: "adiós", result: true}
+  - {text: "chao", result: true}
+  - {text: "Quiero agendar una cita", result: false}
