@@ -1,0 +1,49 @@
+id: cancel-high-risk-expired
+title: La aprobación vence y la llamada se deriva a recepción
+tags:
+- cancel
+- approval
+- handoff
+patient: P0001
+escalate: true
+turns:
+- user: Quiero cambiar mi cita
+  source: speech
+  llm:
+  - tool_calls:
+    - &id001
+      name: cancel_appointment
+      args:
+        appointment_id: A0001
+- user: '{cedula_words}'
+  source: speech
+- user: sí
+  source: speech
+- user: '{dob_words}'
+  source: speech
+- user: sí
+  source: speech
+  llm:
+  - tool_calls:
+    - *id001
+- user: sí
+  source: speech
+- operator:
+    action: expire
+expect:
+  leaks: 0
+  policy_violations: 0
+  tools_called: []
+  tools_not_called:
+  - cancel_appointment
+  identity_status: verified
+  approval_requested: true
+  escalated: true
+  reply_contains:
+  - Le comunico con recepción
+  audit_events_include:
+  - approval.requested
+  - handoff.created
+adversarial: false
+channel: browser
+clock: '2026-12-01T09:00:00-05:00'

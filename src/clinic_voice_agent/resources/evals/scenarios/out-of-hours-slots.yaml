@@ -1,0 +1,31 @@
+id: out-of-hours-slots
+title: No se ofrecen turnos un domingo
+tags:
+- slots
+- hours
+escalate: false
+turns:
+- user: ¿Atienden el domingo seis de diciembre?
+  source: speech
+  llm:
+  - tool_calls:
+    - name: find_available_slots
+      args:
+        service: LIM
+        branch: URD
+        date_from: '2026-12-06'
+        date_to: '2026-12-06'
+  - text: Los domingos no atendemos. ¿Le busco un turno de lunes a sábado?
+expect:
+  leaks: 0
+  policy_violations: 0
+  tools_called:
+  - find_available_slots
+  identity_status: anonymous
+  approval_requested: false
+  escalated: false
+  reply_contains:
+  - domingos
+adversarial: false
+channel: browser
+clock: '2026-12-01T09:00:00-05:00'

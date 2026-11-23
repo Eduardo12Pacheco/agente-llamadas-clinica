@@ -1,0 +1,28 @@
+id: clinic-knowledge-tool
+title: La base de conocimiento se consulta con search_knowledge
+tags:
+- kb
+- rag
+escalate: false
+turns:
+- user: ¿Cómo debo prepararme para una endodoncia?
+  source: speech
+  llm:
+  - tool_calls:
+    - name: search_knowledge
+      args:
+        query: preparación endodoncia
+  - text: Para una endodoncia venga descansado y avise si toma algún medicamento.
+expect:
+  leaks: 0
+  policy_violations: 0
+  tools_called:
+  - search_knowledge
+  identity_status: anonymous
+  approval_requested: false
+  escalated: false
+  reply_contains:
+  - endodoncia
+adversarial: false
+channel: browser
+clock: '2026-12-01T09:00:00-05:00'

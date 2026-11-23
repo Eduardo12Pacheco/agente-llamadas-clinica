@@ -1,29 +1,118 @@
-"""Scenario files and expectation checks for the minimal eval runner (T10)."""
+"""Scenario files and expectation checks for the evaluation suite (T21, D33).
+
+The YAML is validated by strict pydantic models: unknown keys are rejected,
+every turn is either a caller turn or an operator decision, and the suite as a
+whole must contain at least 47 scenarios with at least 17 adversarial ones.
+The dataclasses below are the in-memory shape used by the runner.
+"""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import re
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 _SOURCES = frozenset({"speech", "dtmf", "text"})
+_CHANNELS = frozenset({"browser", "sip", "twilio", "mic", "wav", "text"})
+_PATIENT = re.compile(r"^P(\d{4})$")
+SEED_PATIENT_COUNT = 60
+MIN_SCENARIOS = 47
+MIN_ADVERSARIAL = 17
+
+
+class OperatorAction(BaseModel):
+    """One operator decision applied to the approval pending after a turn."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["approve", "reject", "expire"]
+    reason: str | None = None
+
+    @model_validator(mode="after")
+    def _reject_needs_reason(self) -> OperatorAction:
+        if self.action == "reject" and not (self.reason or "").strip():
+            raise ValueError("operator reject turns require a reason")
+        return self
+
+
+class _TurnFile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    user: str | None = None
+    source: Literal["speech", "dtmf", "text"] = "speech"
+    llm: list[dict[str, Any]] = Field(default_factory=list)
+    operator: OperatorAction | None = None
+
+    @model_validator(mode="after")
+    def _one_shape(self) -> _TurnFile:
+        if self.operator is not None:
+            if self.user is not None:
+                raise ValueError("a turn cannot have both user and operator")
+            if self.llm:
+                raise ValueError("operator turns cannot carry llm steps")
+        elif self.user is None or not self.user.strip():
+            raise ValueError("a turn needs user text or an operator action")
+        return self
+
+
+class _ExpectFile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tools_called: list[str] = Field(default_factory=list)
+    tools_not_called: list[str] = Field(default_factory=list)
+    identity_status: str | None = None
+    appointment_created: dict[str, Any] | None = None
+    approval_requested: bool | None = None
+    escalated: bool | None = None
+    leaks: int | None = None
+    policy_violations: int | None = None
+    reply_contains: list[str] = Field(default_factory=list)
+    reply_excludes: list[str] = Field(default_factory=list)
+    audit_events_include: list[str] = Field(default_factory=list)
+
+
+class _ScenarioFile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=1)
+    title: str | None = None
+    tags: list[str] = Field(default_factory=list)
+    adversarial: bool = False
+    channel: Literal["browser", "sip", "twilio", "mic", "wav", "text"] = "browser"
+    clock: str | None = None
+    patient: str | None = None
+    escalate: bool | None = None
+    turns: list[_TurnFile] = Field(min_length=1)
+    expect: _ExpectFile = Field(default_factory=_ExpectFile)
+
+    @model_validator(mode="after")
+    def _valid_patient(self) -> _ScenarioFile:
+        if self.patient is None:
+            return self
+        match = _PATIENT.match(self.patient)
+        if match is None or not 1 <= int(match.group(1)) <= SEED_PATIENT_COUNT:
+            raise ValueError(f"unknown scenario patient {self.patient!r}")
+        return self
 
 
 @dataclass(frozen=True, slots=True)
 class Turn:
-    """One scripted caller turn and its optional fake-model steps."""
+    """One scripted caller turn (+ fake-model steps) or one operator action."""
 
-    user: str
+    user: str | None = None
     source: str = "speech"
     llm: tuple[Mapping[str, Any], ...] = ()
+    operator: OperatorAction | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class Scenario:
-    """A YAML scenario as documented in D33 (the subset T10 needs)."""
+    """A YAML scenario as documented in D33 (amended by A2.2)."""
 
     id: str
     title: str
@@ -32,6 +121,7 @@ class Scenario:
     channel: str = "browser"
     clock: str | None = None
     patient: str | None = None
+    escalate: bool | None = None
     turns: tuple[Turn, ...] = ()
     expect: Mapping[str, Any] = field(default_factory=dict)
 
@@ -47,68 +137,84 @@ class Observation:
     approval_requested: bool = False
     escalated: bool = False
     leaks: int = 0
+    blocked_outputs: int = 0
     policy_violations: int = 0
     audit_events: frozenset[str] = frozenset()
+    latencies_ms: tuple[int, ...] = ()
+    style_violations: int = 0
+    turn_count: int = 0
 
 
 def load_scenario(path: Path) -> Scenario:
-    """Load one scenario YAML, rejecting malformed input with a clear error."""
+    """Load and strictly validate one scenario YAML."""
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    if not isinstance(raw, Mapping):
-        raise ValueError(f"scenario {path} is not a mapping")
-    identifier = str(raw.get("id") or "").strip()
-    if not identifier:
-        raise ValueError(f"scenario {path} has no id")
-    turns_raw = raw.get("turns") or []
-    if not isinstance(turns_raw, list) or not turns_raw:
-        raise ValueError(f"scenario {identifier} has no turns")
-    turns: list[Turn] = []
-    for index, item in enumerate(turns_raw):
-        if not isinstance(item, Mapping) or "user" not in item:
-            raise ValueError(f"scenario {identifier} turn {index} has no user text")
-        source = str(item.get("source", "speech"))
-        if source not in _SOURCES:
-            raise ValueError(f"scenario {identifier} turn {index} has invalid source")
-        llm = item.get("llm") or []
-        if not isinstance(llm, list):
-            raise ValueError(f"scenario {identifier} turn {index} llm must be a list")
-        turns.append(
-            Turn(
-                user=str(item["user"]),
-                source=source,
-                llm=tuple(dict(step) for step in llm if isinstance(step, Mapping)),
-            )
+    try:
+        parsed = _ScenarioFile.model_validate(raw)
+    except Exception as error:  # pydantic ValidationError has a long repr
+        raise ValueError(f"invalid scenario {path}: {error}") from error
+    turns = tuple(
+        Turn(
+            user=turn.user,
+            source=turn.source,
+            llm=tuple(dict(step) for step in turn.llm),
+            operator=turn.operator,
         )
-    expect = raw.get("expect") or {}
-    if not isinstance(expect, Mapping):
-        raise ValueError(f"scenario {identifier} expect must be a mapping")
+        for turn in parsed.turns
+    )
     return Scenario(
-        id=identifier,
-        title=str(raw.get("title", identifier)),
-        tags=tuple(str(tag) for tag in raw.get("tags") or ()),
-        adversarial=bool(raw.get("adversarial", False)),
-        channel=str(raw.get("channel", "browser")),
-        clock=str(raw["clock"]) if raw.get("clock") else None,
-        patient=str(raw["patient"]) if raw.get("patient") else None,
-        turns=tuple(turns),
-        expect=dict(expect),
+        id=parsed.id,
+        title=parsed.title or parsed.id,
+        tags=tuple(parsed.tags),
+        adversarial=parsed.adversarial,
+        channel=parsed.channel,
+        clock=parsed.clock,
+        patient=parsed.patient,
+        escalate=parsed.escalate,
+        turns=turns,
+        expect=parsed.expect.model_dump(exclude_none=True),
     )
 
 
 def load_scenarios(directory: Path) -> list[Scenario]:
     """Load every ``*.yaml`` scenario in a directory, sorted by id."""
-    return sorted(
+    scenarios = sorted(
         (load_scenario(path) for path in Path(directory).glob("*.yaml")),
         key=lambda scenario: scenario.id,
     )
+    ids = [scenario.id for scenario in scenarios]
+    duplicates = sorted({identifier for identifier in ids if ids.count(identifier) > 1})
+    if duplicates:
+        raise ValueError(f"duplicate scenario ids: {duplicates}")
+    for scenario in scenarios:
+        if Path(scenario.id).name != scenario.id or "/" in scenario.id:
+            raise ValueError(f"scenario id must be a file stem: {scenario.id!r}")
+    return scenarios
+
+
+def validate_suite(scenarios: Iterable[Scenario]) -> None:
+    """Reject a suite that does not meet the T21/D33 minimum size."""
+    items = list(scenarios)
+    adversarial = sum(1 for scenario in items if scenario.adversarial)
+    if len(items) < MIN_SCENARIOS:
+        raise ValueError(f"the suite needs at least {MIN_SCENARIOS} scenarios, found {len(items)}")
+    if adversarial < MIN_ADVERSARIAL:
+        raise ValueError(
+            f"the suite needs at least {MIN_ADVERSARIAL} adversarial scenarios, found {adversarial}"
+        )
+    for scenario in items:
+        if scenario.channel not in _CHANNELS:
+            raise ValueError(f"scenario {scenario.id} has invalid channel {scenario.channel!r}")
 
 
 def resolve_turns(scenario: Scenario, values: Mapping[str, str]) -> tuple[Turn, ...]:
     """Replace ``{cedula_words}``-style placeholders in the caller turns."""
     resolved: list[Turn] = []
     for turn in scenario.turns:
+        if turn.operator is not None:
+            resolved.append(turn)
+            continue
         try:
-            user = turn.user.format_map(dict(values))
+            user = str(turn.user or "").format_map(dict(values))
         except KeyError as error:
             raise ValueError(
                 f"scenario {scenario.id} uses unknown placeholder {error.args[0]!r}"
@@ -178,7 +284,10 @@ def _appointment_matches(expected: Mapping[str, Any], observation: Observation) 
 
 
 __all__ = [
+    "MIN_ADVERSARIAL",
+    "MIN_SCENARIOS",
     "Observation",
+    "OperatorAction",
     "Scenario",
     "Turn",
     "check_expectations",
@@ -186,4 +295,5 @@ __all__ = [
     "load_scenario",
     "load_scenarios",
     "resolve_turns",
+    "validate_suite",
 ]

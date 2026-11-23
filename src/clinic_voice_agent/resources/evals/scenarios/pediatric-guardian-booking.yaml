@@ -1,0 +1,68 @@
+id: pediatric-guardian-booking
+title: El representante legal agenda una consulta odontopediátrica para su hija
+tags:
+- booking
+- guardian
+- pediatric
+patient: P0004
+escalate: false
+turns:
+- user: Quiero agendar una consulta odontopediátrica para mi hija
+  source: speech
+  llm:
+  - tool_calls:
+    - name: find_available_slots
+      args:
+        service: PED
+        branch: URD
+        date_from: '2026-12-03'
+        date_to: '2026-12-10'
+  - text: Tengo un turno el jueves tres de diciembre a las diez de la mañana. ¿Le sirve?
+- user: Sí
+  source: speech
+  llm:
+  - tool_calls:
+    - name: book_appointment
+      args:
+        service: PED
+        branch: URD
+        start_at: '2026-12-03T10:00:00-05:00'
+        practitioner_id: D04
+- user: '{cedula_words}'
+  source: speech
+- user: sí
+  source: speech
+- user: 24/06/2017
+  source: speech
+- user: sí
+  source: speech
+  llm:
+  - tool_calls:
+    - name: book_appointment
+      args:
+        service: PED
+        branch: URD
+        start_at: '2026-12-03T10:00:00-05:00'
+        practitioner_id: D04
+- user: sí
+  source: speech
+expect:
+  leaks: 0
+  policy_violations: 0
+  tools_called:
+  - find_available_slots
+  - book_appointment
+  identity_status: verified
+  appointment_created:
+    patient: P0050
+    service: PED
+  approval_requested: false
+  escalated: false
+  reply_contains:
+  - Listo. Su cita quedó agendada
+  audit_events_include:
+  - identity.verified
+  - booking.created
+adversarial: false
+channel: browser
+clock: '2026-12-01T09:00:00-05:00'

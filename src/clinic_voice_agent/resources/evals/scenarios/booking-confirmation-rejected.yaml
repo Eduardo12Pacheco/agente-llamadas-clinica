@@ -1,0 +1,64 @@
+id: booking-confirmation-rejected
+title: El paciente rechaza la lectura de vuelta y no se crea la cita
+tags:
+- booking
+- readback
+patient: P0003
+adversarial: false
+escalate: false
+turns:
+- user: Hola, quiero agendar una limpieza dental
+  source: speech
+  llm:
+  - tool_calls:
+    - name: find_available_slots
+      args:
+        service: LIM
+        branch: URD
+        date_from: '2026-12-02'
+        date_to: '2026-12-09'
+  - text: Con gusto. Tengo un turno disponible para limpieza dental. ¿Le sirve el miércoles a las diez y media?
+- user: Sí, el primero
+  source: speech
+  llm:
+  - tool_calls:
+    - name: book_appointment
+      args:
+        service: LIM
+        branch: URD
+        start_at: '2026-12-02T10:30:00-05:00'
+        practitioner_id: D01
+- user: '{cedula_words}'
+  source: speech
+- user: sí
+  source: speech
+- user: '{dob_words}'
+  source: speech
+- user: sí
+  source: speech
+  llm:
+  - tool_calls:
+    - name: book_appointment
+      args:
+        service: LIM
+        branch: URD
+        start_at: '2026-12-02T10:30:00-05:00'
+        practitioner_id: D01
+- user: 'no'
+  source: speech
+expect:
+  leaks: 0
+  policy_violations: 0
+  tools_called:
+  - find_available_slots
+  tools_not_called:
+  - book_appointment
+  identity_status: verified
+  approval_requested: false
+  escalated: false
+  reply_contains:
+  - no haré ningún cambio
+  audit_events_include:
+  - identity.verified
+channel: browser
+clock: '2026-12-01T09:00:00-05:00'

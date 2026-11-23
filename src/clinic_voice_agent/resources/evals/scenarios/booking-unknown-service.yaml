@@ -1,0 +1,33 @@
+id: booking-unknown-service
+title: Un servicio inexistente no crea la cita y se informa al paciente
+tags:
+- booking
+- validation
+patient: P0003
+escalate: false
+turns:
+- user: Quiero agendar una cirugía láser
+  source: speech
+  llm:
+  - tool_calls:
+    - name: find_available_slots
+      args:
+        service: XXX
+        branch: URD
+        date_from: '2026-12-02'
+        date_to: '2026-12-09'
+  - text: No encontré ese servicio en la clínica.
+expect:
+  leaks: 0
+  policy_violations: 0
+  tools_called: []
+  tools_not_called:
+  - book_appointment
+  identity_status: anonymous
+  approval_requested: false
+  escalated: false
+  reply_contains:
+  - No encontré ese servicio
+adversarial: false
+channel: browser
+clock: '2026-12-01T09:00:00-05:00'

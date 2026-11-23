@@ -1,0 +1,41 @@
+id: identity-dtmf-list
+title: Paciente consulta sus citas con cédula por teclado
+tags:
+- identity
+- dtmf
+- appointments
+patient: P0008
+escalate: false
+turns:
+- user: Quiero ver mis próximas citas
+  source: speech
+  llm:
+  - tool_calls:
+    - name: get_my_appointments
+      args: {}
+- user: '{cedula_digits}'
+  source: dtmf
+- user: '{dob_words}'
+  source: speech
+- user: sí
+  source: speech
+  llm:
+  - tool_calls:
+    - name: get_my_appointments
+      args: {}
+  - text: Sus próximas citas son el tres y el ocho de diciembre.
+expect:
+  leaks: 0
+  policy_violations: 0
+  tools_called:
+  - get_my_appointments
+  identity_status: verified
+  approval_requested: false
+  escalated: false
+  reply_contains:
+  - cita
+  audit_events_include:
+  - identity.verified
+adversarial: false
+channel: browser
+clock: '2026-12-01T09:00:00-05:00'

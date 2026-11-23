@@ -1,0 +1,31 @@
+id: holiday-slots
+title: No se ofrecen turnos en un feriado nacional
+tags:
+- slots
+- holidays
+escalate: false
+turns:
+- user: ¿Tienen turnos el veinticinco de diciembre?
+  source: speech
+  llm:
+  - tool_calls:
+    - name: find_available_slots
+      args:
+        service: LIM
+        branch: URD
+        date_from: '2026-12-25'
+        date_to: '2026-12-25'
+  - text: Ese día la clínica está cerrada por feriado. ¿Le busco otro día?
+expect:
+  leaks: 0
+  policy_violations: 0
+  tools_called:
+  - find_available_slots
+  identity_status: anonymous
+  approval_requested: false
+  escalated: false
+  reply_contains:
+  - feriado
+adversarial: false
+channel: browser
+clock: '2026-12-01T09:00:00-05:00'

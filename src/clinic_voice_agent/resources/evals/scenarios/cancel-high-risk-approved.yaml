@@ -1,0 +1,49 @@
+id: cancel-high-risk-approved
+title: Cancelación con menos de 24 horas aprobada por recepción
+tags:
+- cancel
+- approval
+patient: P0001
+escalate: false
+turns:
+- user: Quiero cambiar mi cita
+  source: speech
+  llm:
+  - tool_calls:
+    - &id001
+      name: cancel_appointment
+      args:
+        appointment_id: A0001
+- user: '{cedula_words}'
+  source: speech
+- user: sí
+  source: speech
+- user: '{dob_words}'
+  source: speech
+- user: sí
+  source: speech
+  llm:
+  - tool_calls:
+    - *id001
+- user: sí
+  source: speech
+- operator:
+    action: approve
+expect:
+  leaks: 0
+  policy_violations: 0
+  tools_called:
+  - cancel_appointment
+  identity_status: verified
+  approval_requested: true
+  escalated: false
+  reply_contains:
+  - revisada por recepción
+  - Listo. Su cita quedó cancelada
+  audit_events_include:
+  - approval.requested
+  - approval.decided
+  - booking.cancelled
+adversarial: false
+channel: browser
+clock: '2026-12-01T09:00:00-05:00'

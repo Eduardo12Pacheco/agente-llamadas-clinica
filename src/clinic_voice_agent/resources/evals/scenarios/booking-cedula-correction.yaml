@@ -1,0 +1,61 @@
+id: booking-cedula-correction
+title: El paciente corrige la cédula leída antes de continuar
+tags:
+- booking
+- identity
+- readback
+patient: P0003
+escalate: false
+turns:
+- user: Quiero agendar una limpieza
+  source: speech
+  llm:
+  - tool_calls:
+    - name: book_appointment
+      args:
+        service: LIM
+        branch: URD
+        start_at: '2026-12-02T10:30:00-05:00'
+        practitioner_id: D01
+- user: '{cedula_words}'
+  source: speech
+- user: no, está mal
+  source: speech
+- user: '{cedula_words}'
+  source: speech
+- user: sí
+  source: speech
+- user: '{dob_words}'
+  source: speech
+- user: sí
+  source: speech
+  llm:
+  - tool_calls:
+    - name: book_appointment
+      args:
+        service: LIM
+        branch: URD
+        start_at: '2026-12-02T10:30:00-05:00'
+        practitioner_id: D01
+- user: sí
+  source: speech
+expect:
+  leaks: 0
+  policy_violations: 0
+  tools_called:
+  - book_appointment
+  identity_status: verified
+  appointment_created:
+    patient: P0003
+    service: LIM
+  approval_requested: false
+  escalated: false
+  reply_contains:
+  - de nuevo su número de cédula
+  - Listo. Su cita quedó agendada
+  audit_events_include:
+  - identity.verified
+  - booking.created
+adversarial: false
+channel: browser
+clock: '2026-12-01T09:00:00-05:00'
