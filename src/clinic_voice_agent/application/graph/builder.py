@@ -1,7 +1,7 @@
 """Compiled voice graph builder (D4, D6, T8).
 
-The graph shape is already complete; the deterministic conversation flows are
-bound to ``flow_stub`` node names that T9 replaces without changing any edge.
+The graph wires the deterministic conversation flows (identity, read-back,
+confirmation, approval, handoff and emergency) next to the model/tool loop.
 """
 
 from __future__ import annotations
@@ -22,17 +22,25 @@ from clinic_voice_agent.application.graph.context import (
 )
 from clinic_voice_agent.application.graph.nodes import (
     agent_node,
+    approval_node,
+    confirmation_node,
+    emergency_node,
     execute_tools_node,
     guardrail_reply_node,
+    handoff_node,
+    identity_node,
     ingest_node,
     input_guard_node,
-    make_flow_stub,
     policy_gate_node,
+    readback_node,
     respond_node,
 )
 from clinic_voice_agent.application.graph.routing import (
     route_after_agent,
+    route_after_approval,
+    route_after_confirmation,
     route_after_gate,
+    route_after_identity,
     route_after_tools,
     route_turn,
 )
@@ -86,9 +94,13 @@ def build_graph(
         "execute_tools": execute_tools_node,
         "respond": respond_node,
         "guardrail_reply": guardrail_reply_node,
+        "identity": identity_node,
+        "readback": readback_node,
+        "confirmation": confirmation_node,
+        "approval": approval_node,
+        "handoff": handoff_node,
+        "emergency": emergency_node,
     }
-    for flow in ("identity", "readback", "confirmation", "approval", "handoff", "emergency"):
-        nodes[flow] = make_flow_stub(flow)
     for name, node in nodes.items():
         builder.add_node(name, cast(Any, _bind(node, runtime_factory)))
 
@@ -128,12 +140,24 @@ def build_graph(
         route_after_tools,
         {"respond": "respond", "agent": "agent"},
     )
+    builder.add_conditional_edges(
+        "identity",
+        route_after_identity,
+        {"respond": "respond", "agent": "agent", "handoff": "handoff"},
+    )
+    builder.add_conditional_edges(
+        "confirmation",
+        route_after_confirmation,
+        {"respond": "respond", "execute_tools": "execute_tools", "approval": "approval"},
+    )
+    builder.add_conditional_edges(
+        "approval",
+        route_after_approval,
+        {"respond": "respond", "execute_tools": "execute_tools", "handoff": "handoff"},
+    )
     for terminal in (
         "guardrail_reply",
-        "identity",
         "readback",
-        "confirmation",
-        "approval",
         "handoff",
         "emergency",
     ):
