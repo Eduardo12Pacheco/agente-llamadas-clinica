@@ -14,7 +14,7 @@ from clinic_voice_agent.adapters.cli.main import app
 def test_version_command_prints_name_and_version() -> None:
     result = CliRunner().invoke(app, ["version"])
     assert result.exit_code == 0
-    assert result.stdout.strip() == "clinic-voice 0.1.0.dev0"
+    assert result.stdout.strip() == "clinic-voice 0.1.0"
 
 
 def test_help_documents_the_version_command() -> None:

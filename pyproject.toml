@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agente-llamadas-clinica"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Receptionist voice agent for the fictional Clinica Dental Ceibo (portfolio demo)."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"

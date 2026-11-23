@@ -125,7 +125,7 @@ export function SettingsPage() {
     (voice) => voice.name === text(values, "tts_voice", "es_ES-davefx-medium"),
   );
   const licence = typeof selectedVoice?.license === "string" ? selectedVoice.license : "CC0";
-  const version = typeof values.version === "string" ? values.version : "0.1.0.dev0";
+  const version = typeof values.version === "string" ? values.version : "0.1.0";
   const setValue = (key: string, value: unknown) =>
     setOverrides((current) => ({ ...current, [key]: value }));
 

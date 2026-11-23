@@ -11,8 +11,8 @@ def test_version_matches_installed_metadata() -> None:
     assert clinic_voice_agent.__version__ == metadata_version("agente-llamadas-clinica")
 
 
-def test_version_is_the_development_version() -> None:
-    assert clinic_voice_agent.__version__ == "0.1.0.dev0"
+def test_version_is_the_release_version() -> None:
+    assert clinic_voice_agent.__version__ == "0.1.0"
 
 
 def test_public_api_exports_version() -> None:

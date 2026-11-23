@@ -51,7 +51,7 @@ def test_public_exports_include_the_s1_names() -> None:
     assert set(sdk.__all__) >= EXPECTED_EXPORTS
     for name in sdk.__all__:
         assert hasattr(sdk, name), name
-    assert sdk.__version__ == "0.1.0.dev0"
+    assert sdk.__version__ == "0.1.0"
     assert isinstance(sdk.__all__, list)
 
 

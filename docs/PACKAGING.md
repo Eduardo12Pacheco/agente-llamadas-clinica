@@ -27,7 +27,7 @@ las contraseñas de demostración se leen del archivo que imprime `serve --demo`
 ```bash
 pnpm --dir ui build
 uv build
-uv tool install --force dist/agente_llamadas_clinica-0.1.0.dev0-py3-none-any.whl
+uv tool install --force dist/agente_llamadas_clinica-0.1.0-py3-none-any.whl
 clinic-voice version
 ```
 
