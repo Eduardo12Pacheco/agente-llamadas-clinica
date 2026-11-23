@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import typer
@@ -53,9 +54,18 @@ def _not_available(command: str) -> None:
     typer.echo(f"{command}: {NOT_AVAILABLE}")
 
 
+def _force_utf8() -> None:
+    """Force UTF-8 on the standard streams (Windows consoles and CI pipes)."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8")
+
+
 @app.callback()
 def main() -> None:
     """Local-first receptionist voice agent for Clinica Dental Ceibo."""
+    _force_utf8()
 
 
 @app.command()
