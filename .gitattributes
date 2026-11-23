@@ -7,3 +7,6 @@
 *.gif binary
 *.pdf binary
 uv.lock text eol=lf
+
+tests/fixtures/ami/*.txt -text
+tests/fixtures/audiosocket/*.bin binary
