@@ -22,6 +22,7 @@ from clinic_voice_agent.adapters.cli.sip import (
     sip_config_command,
     sip_status_command,
 )
+from clinic_voice_agent.adapters.persistence.secrets import FileSecretStore
 from clinic_voice_agent.config import Settings
 
 
@@ -92,3 +93,19 @@ def test_sip_doctor_check_is_registered_and_optional(tmp_home: Path) -> None:
     assert disabled
     assert disabled[0].status == WARN
     assert disabled[0].required is False
+
+
+def test_sip_config_twilio_writes_a_private_token_without_echoing_it(
+    tmp_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert sip_config_command(ip="192.168.1.50", write_env=False, twilio=True) == 0
+    output = capsys.readouterr().out
+    assert "Twilio Media Streams" in output
+    assert "TOKEN_AQUI" in output
+    assert "audio/x-mulaw" in output
+    token = FileSecretStore(_settings().secrets_path).get("twilio_stream_token")
+    assert token
+    assert token not in output
+    assert (tmp_home / "secrets.json").is_file()
+    if os.name == "posix":
+        assert stat.S_IMODE((tmp_home / "secrets.json").stat().st_mode) == 0o600

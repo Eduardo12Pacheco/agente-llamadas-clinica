@@ -2,19 +2,28 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from pathlib import Path
 
 from sqlalchemy import text
 from typer.testing import CliRunner
 
+from clinic_voice_agent.adapters.cli import admin as admin_module
 from clinic_voice_agent.adapters.cli.main import app
 from clinic_voice_agent.adapters.persistence.db import make_engine
+from clinic_voice_agent.application.services import ServiceBundle
+from clinic_voice_agent.bootstrap import build_services
+from clinic_voice_agent.config import Settings
+from clinic_voice_agent.domain.clock import DEMO_NOW, FakeClock
 
 RUNNER = CliRunner()
 
 
-def _invoke(home: Path, *args: str) -> object:
-    return RUNNER.invoke(app, list(args), env={"CLINIC_HOME": str(home)})
+def _invoke(home: Path, *args: str, demo: bool = False) -> object:
+    env = {"CLINIC_HOME": str(home)}
+    if demo:
+        env["CLINIC_DEMO"] = "true"
+    return RUNNER.invoke(app, list(args), env=env)
 
 
 def test_seed_is_idempotent_and_prints_counts(tmp_path: Path) -> None:
@@ -70,3 +79,58 @@ def test_privacy_erase_anonymizes_and_keeps_the_chain_valid(tmp_path: Path) -> N
             text("select full_name from patients where id='P0010'")
         ).scalar_one()
     assert name.startswith("Paciente eliminado") or "eliminado" in name.lower()
+
+
+def test_recordings_purge_removes_expired_files_and_clears_the_path(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    assert _invoke(home, "seed").exit_code == 0
+    from clinic_voice_agent.bootstrap import build_services  # noqa: PLC0415
+    from clinic_voice_agent.config import Settings  # noqa: PLC0415
+    from clinic_voice_agent.domain.clock import DEMO_NOW, OffsetClock  # noqa: PLC0415
+
+    settings = Settings(home=home, demo=True, embed_provider="fake", synthetic_data=True)
+    clock = OffsetClock(DEMO_NOW)
+    engine = make_engine(home)
+    bundle: ServiceBundle = build_services(engine, clock, settings)
+    bundle.calls.start(call_id="CALL-REC", channel="wav")
+    recording = settings.recordings_dir / "CALL-REC.wav"
+    recording.write_bytes(b"RIFF")
+    bundle.calls_repo.update("CALL-REC", recording_path="CALL-REC.wav", recording_consent=True)
+    bundle.calls.end("CALL-REC", reason="hangup")
+    assert recording.exists()
+
+    kept = _invoke(home, "recordings", "purge", "--days", "30", demo=True)
+    assert kept.exit_code == 0, kept.output
+    assert recording.exists()
+
+    purged = _invoke(home, "recordings", "purge", "--days", "0", demo=True)
+    assert purged.exit_code == 0, purged.output
+    assert not recording.exists()
+    assert bundle.calls_repo.get("CALL-REC").recording_path is None  # type: ignore[union-attr]
+
+
+def test_recordings_purge_defaults_to_the_configured_retention(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    assert _invoke(home, "seed").exit_code == 0
+    removed = _invoke(home, "recordings", "purge", demo=True)
+    assert removed.exit_code == 0, removed.output
+    assert "0" in removed.output
+
+
+def test_recordings_purge_uses_the_injected_clock(tmp_home: Path, monkeypatch) -> None:
+    assert _invoke(tmp_home, "seed").exit_code == 0
+    clock = FakeClock(DEMO_NOW)
+    monkeypatch.setattr(admin_module, "_clock", lambda settings: clock)
+    settings = Settings()
+    services: ServiceBundle = build_services(make_engine(settings.data_dir), clock, settings)
+    services.calls.start(
+        call_id="CALL-OLD",
+        channel="wav",
+        now=DEMO_NOW - timedelta(days=40),
+    )
+    recording = settings.recordings_dir / "CALL-OLD.wav"
+    recording.write_bytes(b"RIFF")
+    services.calls_repo.update("CALL-OLD", recording_path="CALL-OLD.wav")
+    result = admin_module.recordings_purge_command()
+    assert result == 0
+    assert not recording.exists()

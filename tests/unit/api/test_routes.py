@@ -232,3 +232,22 @@ def test_simulator_scenarios_and_play(api) -> None:
             break
         time.sleep(0.05)
     assert api.state.services.calls_repo.get(call_id) is not None
+
+
+def test_recording_is_served_only_to_clinical_roles(api, call_row) -> None:
+    call_id = call_row("CALL-REC")
+    path = api.settings.recordings_dir / f"{call_id}.wav"
+    path.write_bytes(b"RIFF....WAVE")
+    api.state.services.calls_repo.update(call_id, recording_path=path.name)
+
+    api.login("recepcion")
+    assert api.client.get(f"/api/v1/calls/{call_id}/recording").status_code == 403
+
+    api.login("clinician")
+    served = api.client.get(f"/api/v1/calls/{call_id}/recording")
+    assert served.status_code == 200
+    assert served.headers["content-type"].startswith("audio/wav")
+    assert served.content == b"RIFF....WAVE"
+
+    path.unlink()
+    assert api.client.get(f"/api/v1/calls/{call_id}/recording").status_code == 404

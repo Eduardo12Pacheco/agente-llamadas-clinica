@@ -147,6 +147,8 @@ class CallRepository(Protocol):
 
     def stats(self) -> dict[str, int]: ...
 
+    def list_with_recordings(self) -> Sequence[CallRecord]: ...
+
 
 class TicketRepository(Protocol):
     """Persistence operations for handoff tickets."""

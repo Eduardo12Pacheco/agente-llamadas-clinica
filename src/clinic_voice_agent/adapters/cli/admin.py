@@ -1,9 +1,11 @@
-"""Admin CLI: seed, audit verify and privacy erase (T10, S2/S13)."""
+"""Admin CLI: seed, audit verify, privacy erase and recordings retention (T10/T16)."""
 
 from __future__ import annotations
 
 import json
 import os
+import secrets
+from datetime import timedelta
 from pathlib import Path
 
 import typer
@@ -14,6 +16,7 @@ from clinic_voice_agent.adapters.persistence.db import (
     session_scope,
     upgrade_to_head,
 )
+from clinic_voice_agent.adapters.persistence.secrets import FileSecretStore
 from clinic_voice_agent.adapters.persistence.seed import (
     create_demo_users,
     render_demo_rows,
@@ -118,5 +121,75 @@ def privacy_erase_command(patient_id: str, *, yes: bool = False) -> int:
 __all__ = [
     "audit_verify_command",
     "privacy_erase_command",
+    "recordings_purge_command",
     "seed_command",
+    "twilio_config_command",
 ]
+
+
+def recordings_purge_command(days: int | None = None) -> int:
+    """Delete recordings older than the retention window and clear their paths."""
+    settings = Settings()
+    retention = settings.recording_retention_days if days is None else days
+    if retention < 0:
+        typer.echo("recordings purge: --days must be zero or positive", err=True)
+        return 2
+    upgrade_to_head(settings.data_dir)
+    engine = make_engine(settings.data_dir)
+    clock = _clock(settings)
+    services: ServiceBundle = build_services(engine, clock, settings)
+    now = clock.now()
+    window = timedelta(days=retention)
+    purged = 0
+    for call in services.calls_repo.list_with_recordings():
+        if not call.recording_path:
+            continue
+        # A fresh process restarts the demo/offset clock from its base, so a
+        # stored timestamp can be a few milliseconds "ahead"; clamp it to zero.
+        age = max(timedelta(0), now - call.started_at)
+        if age < window:
+            continue
+        path = settings.recordings_dir / Path(call.recording_path).name
+        try:
+            path.unlink(missing_ok=True)
+        except OSError as error:
+            typer.echo(f"recordings purge: could not delete {path.name}: {error}", err=True)
+            continue
+        services.calls_repo.update(call.id, recording_path=None)
+        services.audit.append(
+            event="privacy.recording_purged",
+            actor="cli",
+            call_id=call.id,
+            payload={"file": path.name, "retention_days": retention},
+        )
+        purged += 1
+    typer.echo(f"recordings purged: {purged}")
+    return 0
+
+
+def twilio_config_command(*, public_url: str | None = None) -> int:
+    """Create the Media Streams token and print the TwiML template (no secret echoed)."""
+    settings = Settings()
+    store = FileSecretStore(settings.secrets_path)
+    token = store.get("twilio_stream_token")
+    if not token:
+        token = secrets.token_urlsafe(24)
+        store.set("twilio_stream_token", token)
+        typer.echo(f"twilio stream token written to {settings.secrets_path} (0600)")
+    else:
+        typer.echo(f"twilio stream token already configured in {settings.secrets_path}")
+    base = (public_url or settings.twilio_public_url or "https://TU-HOST-PUBLICO").rstrip("/")
+    public = base.replace("https://", "wss://").replace("http://", "ws://")
+    typer.echo("Twilio Media Streams")
+    typer.echo(
+        f"  enabled:            {str(settings.twilio_enabled).lower()} (CLINIC_TWILIO_ENABLED)"
+    )
+    typer.echo("  codec:              audio/x-mulaw, 8000 Hz, mono")
+    typer.echo("  signature:          X-Twilio-Signature checked when TWILIO_AUTH_TOKEN is set")
+    typer.echo("  TwiML:")
+    typer.echo(
+        '    <Response><Connect><Stream url="'
+        f'{public}/api/v1/ws/twilio/TOKEN_AQUI"/></Connect></Response>'
+    )
+    typer.echo("  Replace TOKEN_AQUI with the value stored in secrets.json; it is never printed.")
+    return 0

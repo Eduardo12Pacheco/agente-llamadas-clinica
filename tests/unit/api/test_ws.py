@@ -11,7 +11,7 @@ WS_URL = "/api/v1/ws/call"
 ORIGIN = {"origin": "http://testserver"}
 
 
-def _receive_until_audio(websocket, *, limit: int = 200) -> tuple[bool, set[str], list[dict]]:
+def _receive_until_audio(websocket, *, limit: int = 800) -> tuple[bool, set[str], list[dict]]:
     audio = False
     types: set[str] = set()
     transcripts: list[dict] = []

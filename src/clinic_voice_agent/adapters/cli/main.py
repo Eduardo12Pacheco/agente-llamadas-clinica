@@ -11,6 +11,7 @@ from clinic_voice_agent import __version__
 from clinic_voice_agent.adapters.cli.admin import (
     audit_verify_command,
     privacy_erase_command,
+    recordings_purge_command,
     seed_command,
 )
 from clinic_voice_agent.adapters.cli.chat import run_chat
@@ -47,7 +48,7 @@ stt_app = typer.Typer(help="Reconocimiento de voz (faster-whisper).", no_args_is
 tts_app = typer.Typer(help="Síntesis de voz con Piper aislado.", no_args_is_help=True)
 voice_app = typer.Typer(help="Modelos Whisper y voces Piper verificadas.", no_args_is_help=True)
 sip_app = typer.Typer(help="SIP telephony (Asterisk AudioSocket).", no_args_is_help=True)
-recordings_app = typer.Typer(help="Grabaciones (llega en T16).", no_args_is_help=True)
+recordings_app = typer.Typer(help="Grabaciones de llamadas.", no_args_is_help=True)
 ui_app = typer.Typer(help="Interfaz web (llega en T17).", no_args_is_help=True)
 
 app.add_typer(audit_app, name="audit")
@@ -282,9 +283,8 @@ def call(  # noqa: PLR0913, PLR0917 - CLI options map one-to-one
 def recordings_purge(
     days: int | None = typer.Option(None, "--days", help="Retention override in days."),
 ) -> None:
-    """Purge expired recordings (arrives in T16)."""
-    del days
-    _not_available("recordings purge")
+    """Purge expired recordings and clear their stored paths."""
+    raise typer.Exit(recordings_purge_command(days))
 
 
 @stt_app.command("transcribe")
@@ -348,9 +348,12 @@ def voice_download(
 def sip_config(
     ip: str | None = typer.Option(None, "--ip", help="Override the detected LAN address."),
     write_env: bool = typer.Option(False, "--write-env", help="Write sip.env with secrets."),
+    twilio: bool = typer.Option(
+        False, "--twilio", help="Create the Twilio stream token and TwiML."
+    ),
 ) -> None:
     """Print the softphone parameters; ``--write-env`` stores the secrets."""
-    raise typer.Exit(sip_config_command(ip=ip, write_env=write_env))
+    raise typer.Exit(sip_config_command(ip=ip, write_env=write_env, twilio=twilio))
 
 
 @sip_app.command("status")

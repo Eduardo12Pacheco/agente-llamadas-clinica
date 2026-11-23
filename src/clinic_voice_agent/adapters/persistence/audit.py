@@ -60,6 +60,7 @@ class AuditEvent(StrEnum):
     SIP_TRANSFER = "sip.transfer"
     CALL_RECORDING_STARTED = "call.recording_started"
     CALL_RECORDING_DECLINED = "call.recording_declined"
+    PRIVACY_RECORDING_PURGED = "privacy.recording_purged"
     PRIVACY_ERASED = "privacy.erased"
     PATIENT_REGISTERED = "patient.registered"
     DATA_SEEDED = "data.seeded"

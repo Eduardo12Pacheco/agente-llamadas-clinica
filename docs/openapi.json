@@ -2012,7 +2012,7 @@
     },
     "/api/v1/calls/{call_id}/recording": {
       "get": {
-        "description": "Serve the recording for clinician/admin (arrives with T16).",
+        "description": "Serve a recording only to clinician/admin (P3, D21).",
         "operationId": "get_recording_api_v1_calls__call_id__recording_get",
         "parameters": [
           {

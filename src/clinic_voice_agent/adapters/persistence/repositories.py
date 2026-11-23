@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -577,6 +577,11 @@ class CallRepository:
         if before is not None:
             statement = statement.where(Call.started_at < before)
         statement = statement.order_by(Call.started_at.desc()).limit(limit)
+        with session_scope(self._engine) as session:
+            return [_call_record(row) for row in session.scalars(statement)]
+
+    def list_with_recordings(self) -> Sequence[CallRecord]:
+        statement = select(Call).where(Call.recording_path.is_not(None))
         with session_scope(self._engine) as session:
             return [_call_record(row) for row in session.scalars(statement)]
 

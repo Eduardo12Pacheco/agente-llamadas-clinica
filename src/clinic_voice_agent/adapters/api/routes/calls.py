@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query, status
+from fastapi.responses import FileResponse
 
-from clinic_voice_agent.adapters.api.deps import StateDep, WriteAuthDep
+from clinic_voice_agent.adapters.api.deps import AuthDep, StateDep, WriteAuthDep
 from clinic_voice_agent.adapters.api.schemas import (
     CallDetailOut,
     CallSummaryOut,
@@ -145,10 +147,18 @@ async def get_call(call_id: str, state: StateDep) -> CallDetailOut:
 
 
 @router.get("/{call_id}/recording")
-async def get_recording(call_id: str, state: StateDep) -> None:
-    """Serve the recording for clinician/admin (arrives with T16)."""
-    del state
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="recording not available")
+async def get_recording(call_id: str, auth: AuthDep, state: StateDep) -> FileResponse:
+    """Serve a recording only to clinician/admin (P3, D21)."""
+    if auth.user.role not in {"clinician", "admin"}:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="forbidden")
+    call = state.services.calls_repo.get(call_id)
+    if call is None or not call.recording_path:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="recording not available")
+    root = state.settings.recordings_dir.resolve()
+    path = (root / Path(call.recording_path).name).resolve()
+    if path.parent != root or not path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="recording not available")
+    return FileResponse(path, media_type="audio/wav", filename=path.name)
 
 
 @router.post("/{call_id}/takeover", response_model=TransferOut)

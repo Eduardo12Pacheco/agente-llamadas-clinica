@@ -99,7 +99,7 @@ def prepare_environment(
     return SipEnvironment(values=values, path=path, exists=write or path.is_file())
 
 
-def sip_config_command(*, ip: str | None, write_env: bool) -> int:
+def sip_config_command(*, ip: str | None, write_env: bool, twilio: bool = False) -> int:
     """Print the softphone parameters and optionally write ``sip.env``."""
     settings = Settings()
     environment = prepare_environment(settings, ip=ip, write=write_env)
@@ -116,6 +116,13 @@ def sip_config_command(*, ip: str | None, write_env: bool) -> int:
     else:
         typer.echo("  secrets:           not written; pass --write-env to create sip.env")
     typer.echo("  Passwords are never printed; read them from sip.env.")
+    if twilio:
+        from clinic_voice_agent.adapters.cli.admin import (  # noqa: PLC0415 - CLI composition
+            twilio_config_command,
+        )
+
+        typer.echo("")
+        return twilio_config_command(public_url=settings.twilio_public_url)
     return 0
 
 
