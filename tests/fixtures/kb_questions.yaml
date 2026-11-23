@@ -1,0 +1,43 @@
+# 20 fixed Spanish questions used to measure recall@3 of the hybrid index (D24/T6).
+# `expected_docs` lists the valid sources: the topical document and the FAQ, which
+# also answers most questions verbatim.
+- question: "¿Cuál es el horario de atención de la clínica?"
+  expected_docs: ["horarios-y-sedes", "preguntas-frecuentes"]
+- question: "¿Dónde queda la sede de Urdesa?"
+  expected_docs: ["horarios-y-sedes", "preguntas-frecuentes"]
+- question: "¿Atienden los sábados por la tarde?"
+  expected_docs: ["horarios-y-sedes", "preguntas-frecuentes"]
+- question: "¿Cuánto cuesta una limpieza dental?"
+  expected_docs: ["servicios-y-precios", "preguntas-frecuentes"]
+- question: "precio de la endodoncia unirradicular"
+  expected_docs: ["servicios-y-precios", "preguntas-frecuentes"]
+- question: "¿Cómo puedo cancelar o reprogramar mi cita?"
+  expected_docs: ["politica-cancelacion", "preguntas-frecuentes"]
+- question: "¿Qué pasa si llego más de quince minutos tarde?"
+  expected_docs: ["politica-cancelacion", "preguntas-frecuentes"]
+- question: "¿Qué debo llevar a mi primera visita?"
+  expected_docs: ["primera-visita", "preguntas-frecuentes"]
+- question: "preparación antes de una endodoncia"
+  expected_docs: ["preparacion-endodoncia", "preguntas-frecuentes"]
+- question: "cuidados después de una extracción dental"
+  expected_docs: ["cuidados-post-extraccion", "preguntas-frecuentes"]
+- question: "¿El blanqueamiento es apto para menores de dieciséis años?"
+  expected_docs: ["blanqueamiento-faq", "preguntas-frecuentes"]
+- question: "¿Cómo funciona el tratamiento de ortodoncia?"
+  expected_docs: ["ortodoncia-faq", "preguntas-frecuentes"]
+- question: "consulta odontopediátrica para niños"
+  expected_docs: ["odontopediatria", "preguntas-frecuentes"]
+- question: "¿Trabajan con seguros de salud?"
+  expected_docs: ["seguros-y-pagos", "preguntas-frecuentes"]
+- question: "¿Qué formas de pago aceptan?"
+  expected_docs: ["seguros-y-pagos", "preguntas-frecuentes"]
+- question: "protección de datos personales LOPDP"
+  expected_docs: ["privacidad-lopdp", "preguntas-frecuentes"]
+- question: "número de emergencias para sangrado abundante"
+  expected_docs: ["emergencias", "preguntas-frecuentes"]
+- question: "¿Quiénes son los especialistas de la clínica?"
+  expected_docs: ["especialistas", "preguntas-frecuentes"]
+- question: "¿Cómo llego a la clínica en Samborondón?"
+  expected_docs: ["como-llegar", "preguntas-frecuentes"]
+- question: "¿Necesito cita previa para una consulta?"
+  expected_docs: ["preguntas-frecuentes"]
