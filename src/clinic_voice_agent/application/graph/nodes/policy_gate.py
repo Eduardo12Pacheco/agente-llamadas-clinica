@@ -131,10 +131,15 @@ async def policy_gate_node(state: VoiceState, runtime: Runtime[CallRuntime]) -> 
         if decision.kind in {DecisionKind.NEEDS_CONFIRMATION, DecisionKind.NEEDS_APPROVAL}:
             if pending_action is None:
                 pending_action = {
+                    "id": call_id,
                     "tool": name,
                     "args": dict(decision.args),
                     "args_hash": canonical_hash(name, decision.args),
                     "readback_text": decision.readback or decision.llm_message,
+                    "risk": decision.risk.level.value if decision.risk is not None else "medium",
+                    "rule_id": decision.risk.rule_id
+                    if decision.risk is not None
+                    else "standard_write",
                 }
         elif decision.kind is DecisionKind.NEEDS_IDENTITY and pending_resume_note is None:
             pending_resume_note = es_ec.NOTICE_PENDING_REQUEST.format(tool=name)

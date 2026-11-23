@@ -46,6 +46,7 @@ async def execute_tools_node(state: VoiceState, runtime: Runtime[CallRuntime]) -
     )
     messages: list[ToolMessage] = []
     executed = 0
+    failures = 0
     reply_override: str | None = None
     for item in state.get("approved_calls", []):
         name = str(item.get("name", ""))
@@ -57,6 +58,7 @@ async def execute_tools_node(state: VoiceState, runtime: Runtime[CallRuntime]) -
                 GateCall(name=name, args=args, call_id=call_id), tool_context
             )
         except ToolExecutionError as error:
+            failures += 1
             ctx.audit.append(
                 event="tool.failed",
                 actor="tool-executor",
@@ -98,10 +100,21 @@ async def execute_tools_node(state: VoiceState, runtime: Runtime[CallRuntime]) -
             )
         if name in _WRITE_TOOLS:
             reply_override = _write_confirmation(name, filtered, now)
+            if name == "register_patient" and ctx.filter_state is not None:
+                ctx.filter_state.add_allowed(
+                    str(filtered.get("cedula") or "") or None,
+                    str(filtered.get("phone") or "") or None,
+                    str(filtered.get("full_name") or "") or None,
+                )
 
     notices = list(state.get("notices", []))
     if state.get("interrupted") and executed:
         notices.append(es_ec.NOTICE_INTERRUPTED_COMMITTED)
+    unresolved = int(state.get("unresolved_turns", 0) or 0)
+    if failures:
+        unresolved += 1
+    elif executed:
+        unresolved = 0
     return {
         "messages": messages,
         "approved_calls": [],
@@ -110,7 +123,8 @@ async def execute_tools_node(state: VoiceState, runtime: Runtime[CallRuntime]) -
         "reply_override": reply_override,
         "reply_exempt": reply_override is not None,
         "notices": notices,
-        "trace_events": [{"execute_tools": {"executed": executed}}],
+        "unresolved_turns": unresolved,
+        "trace_events": [{"execute_tools": {"executed": executed, "failed": failures}}],
     }
 
 
