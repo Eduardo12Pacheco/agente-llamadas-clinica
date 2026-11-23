@@ -22,6 +22,15 @@ IDENTITY_LOCKED = (
     "Le comunico con recepción."
 )
 IDENTITY_VERIFIED = "Gracias, su identidad quedó verificada."
+IDENTITY_CEDULA_INVALID = (
+    "No pude leer una cédula válida. Por favor dígame los diez dígitos, uno por uno."
+)
+IDENTITY_CEDULA_RESTART = "De acuerdo. Dígame de nuevo su número de cédula, dígito por dígito."
+IDENTITY_DOB_INVALID = "No entendí la fecha. Por favor dígame día, mes y año."
+IDENTITY_DOB_RESTART = "De acuerdo. Dígame de nuevo su fecha de nacimiento."
+IDENTITY_KEYPAD_HINT = (
+    "Puede marcar los dígitos en el teclado o decirme que le comunique con recepción."
+)
 
 # --- read-backs (S7) -------------------------------------------------------
 CONFIRMATION_SUFFIX = "¿Es correcto?"
@@ -63,7 +72,6 @@ EMERGENCY_PROTOCOL = (
 
 
 # --- graph / deterministic nodes (T8) --------------------------------------
-FLOW_STUB = "Este flujo aún no está disponible."
 GRAPH_BUDGET_FALLBACK = (
     "No pude completar la gestión en este intento. ¿Desea que le comunique con recepción?"
 )
@@ -94,6 +102,27 @@ BOOKING_RESCHEDULED = (
 BOOKING_CANCELLED = "Listo. Su cita quedó cancelada."
 PATIENT_REGISTERED = "Listo. Su registro quedó completo."
 
+# --- confirmations, approvals, handoff and emergency (T9) ------------------
+CONFIRMATION_REJECTED = "De acuerdo, no haré ningún cambio. ¿Qué le gustaría modificar?"
+CONFIRMATION_REASK = (
+    "Perdone, ¿confirma que desea continuar con la gestión pendiente? Responda sí o no."
+)
+CONFIRMATION_CANCELLED = "De acuerdo, cancelé la gestión pendiente. ¿Qué le gustaría hacer?"
+APPROVAL_HOLD = "Su solicitud está siendo revisada por recepción. Un momento, por favor."
+APPROVAL_REJECTED = (
+    "Entiendo. Recepción no aprobó la solicitud, así que no haré ningún cambio. "
+    "¿Desea probar otra alternativa?"
+)
+APPROVAL_TIMEOUT = "No recibí respuesta de recepción. Le comunico con una persona para continuar."
+APPROVAL_MISSING = "No hay ninguna solicitud pendiente de aprobación."
+HANDOFF_SENTENCE = "Le comunico con recepción, un momento por favor."
+HANDOFF_NO_TRANSFER = (
+    "En este momento no puedo transferir la llamada. Recepción se comunicará con usted."
+)
+EMERGENCY_OFFER = "¿Desea que le comunique ahora con recepción?"
+EMERGENCY_DESCRIPTION = "El paciente reportó una posible emergencia dental."
+GREETING = "{greeting} Le habla la recepción de {clinic}. ¿En qué le puedo ayudar?"
+
 # --- tool-facing errors ----------------------------------------------------
 ERROR_UNKNOWN_SERVICE = "No encontré ese servicio en la clínica."
 ERROR_UNKNOWN_APPOINTMENT = "No encontré esa cita."
@@ -101,28 +130,44 @@ ERROR_INVALID_DATE = "La fecha indicada no es válida."
 ERROR_INVALID_DATETIME = "La fecha y hora indicadas no son válidas."
 
 __all__ = [
+    "APPROVAL_HOLD",
+    "APPROVAL_MISSING",
+    "APPROVAL_REJECTED",
+    "APPROVAL_TIMEOUT",
     "BOOKING_CANCELLED",
     "BOOKING_CONFIRMED",
     "BOOKING_RESCHEDULED",
     "CLINIC_NAME",
+    "CONFIRMATION_CANCELLED",
+    "CONFIRMATION_REASK",
+    "CONFIRMATION_REJECTED",
     "CONFIRMATION_SUFFIX",
+    "EMERGENCY_DESCRIPTION",
+    "EMERGENCY_OFFER",
     "EMERGENCY_PROTOCOL",
     "ERROR_INVALID_DATE",
     "ERROR_INVALID_DATETIME",
     "ERROR_UNKNOWN_APPOINTMENT",
     "ERROR_UNKNOWN_SERVICE",
-    "FLOW_STUB",
     "GRAPH_BUDGET_FALLBACK",
+    "GREETING",
     "GUARDRAIL_ABUSE",
     "GUARDRAIL_INJECTION",
     "GUARDRAIL_MEDICAL_OFFER",
     "GUARDRAIL_OFF_TOPIC",
     "GUARDRAIL_REDIRECT",
+    "HANDOFF_NO_TRANSFER",
+    "HANDOFF_SENTENCE",
+    "IDENTITY_CEDULA_INVALID",
     "IDENTITY_CEDULA_PROMPT",
     "IDENTITY_CEDULA_READBACK",
+    "IDENTITY_CEDULA_RESTART",
+    "IDENTITY_DOB_INVALID",
     "IDENTITY_DOB_PROMPT",
     "IDENTITY_DOB_READBACK",
+    "IDENTITY_DOB_RESTART",
     "IDENTITY_FAILED",
+    "IDENTITY_KEYPAD_HINT",
     "IDENTITY_LOCKED",
     "IDENTITY_VERIFIED",
     "NOTICE_INTERRUPTED",

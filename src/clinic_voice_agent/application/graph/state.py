@@ -93,9 +93,13 @@ class VoiceState(TypedDict, total=False):
     tool_calls_total: int
     agent_iterations: int
     risk_score: int
+    complaint_streak: int
+    abuse_streak: int
+    unresolved_turns: int
     owner: Literal["bot", "human", "closed"]
     guardrail: dict[str, Any] | None
     emergency: bool
+    emergency_offer: bool
     handoff: dict[str, Any] | None
     reply_override: str | None
     reply_exempt: bool
@@ -141,9 +145,13 @@ def initial_state(  # noqa: PLR0913
         "tool_calls_total": 0,
         "agent_iterations": 0,
         "risk_score": 0,
+        "complaint_streak": 0,
+        "abuse_streak": 0,
+        "unresolved_turns": 0,
         "owner": "bot",
         "guardrail": None,
         "emergency": False,
+        "emergency_offer": False,
         "handoff": None,
         "reply_override": None,
         "reply_exempt": False,
