@@ -7,7 +7,18 @@ from pathlib import Path
 import typer
 
 from clinic_voice_agent import __version__
+from clinic_voice_agent.adapters.cli.admin import (
+    audit_verify_command,
+    privacy_erase_command,
+    seed_command,
+)
 from clinic_voice_agent.adapters.cli.chat import run_chat
+from clinic_voice_agent.adapters.cli.doctor import doctor_command
+from clinic_voice_agent.application.graph.builder import build_graph
+from clinic_voice_agent.application.graph.mermaid import (
+    render_graph_document,
+    render_mermaid,
+)
 
 app = typer.Typer(
     name="clinic-voice",
@@ -16,6 +27,30 @@ app = typer.Typer(
     add_completion=False,
     pretty_exceptions_show_locals=False,
 )
+
+audit_app = typer.Typer(help="Auditoría encadenada por hash.", no_args_is_help=True)
+privacy_app = typer.Typer(help="Derechos LOPDP.", no_args_is_help=True)
+stt_app = typer.Typer(help="Reconocimiento de voz (llega en T12).", no_args_is_help=True)
+tts_app = typer.Typer(help="Síntesis de voz (llega en T12).", no_args_is_help=True)
+voice_app = typer.Typer(help="Voces y modelos (llega en T12).", no_args_is_help=True)
+sip_app = typer.Typer(help="Telefonía SIP (llega en T15).", no_args_is_help=True)
+recordings_app = typer.Typer(help="Grabaciones (llega en T16).", no_args_is_help=True)
+ui_app = typer.Typer(help="Interfaz web (llega en T17).", no_args_is_help=True)
+
+app.add_typer(audit_app, name="audit")
+app.add_typer(privacy_app, name="privacy")
+app.add_typer(stt_app, name="stt")
+app.add_typer(tts_app, name="tts")
+app.add_typer(voice_app, name="voice")
+app.add_typer(sip_app, name="sip")
+app.add_typer(recordings_app, name="recordings")
+app.add_typer(ui_app, name="ui")
+
+NOT_AVAILABLE = "not available in this build yet"
+
+
+def _not_available(command: str) -> None:
+    typer.echo(f"{command}: {NOT_AVAILABLE}")
 
 
 @app.callback()
@@ -27,6 +62,38 @@ def main() -> None:
 def version() -> None:
     """Print the installed clinic-voice version."""
     typer.echo(f"clinic-voice {__version__}")
+
+
+@app.command()
+def seed(
+    demo_users: bool = typer.Option(
+        False, "--demo-users", help="Create the three demo operator accounts."
+    ),
+    reset: bool = typer.Option(False, "--reset", help="Delete business rows first."),
+    write_credentials: Path | None = typer.Option(
+        None, "--write-credentials", help="Write the demo passwords to this file (0600)."
+    ),
+    print_demo_patients: bool = typer.Option(
+        False, "--print-demo-patients", help="Print the documented demo patient rows."
+    ),
+) -> None:
+    """Load the deterministic synthetic clinic data (idempotent)."""
+    code = seed_command(
+        demo_users=demo_users,
+        reset=reset,
+        write_credentials=write_credentials,
+        print_patients=print_demo_patients,
+    )
+    raise typer.Exit(code)
+
+
+@app.command()
+def doctor(
+    offline: bool = typer.Option(False, "--offline", help="Skip every network/model check."),
+    as_json: bool = typer.Option(False, "--json", help="Print a machine-readable report."),
+) -> None:
+    """Check Python, data directory, database, sqlite-vec, model and ports."""
+    raise typer.Exit(doctor_command(offline=offline, as_json=as_json))
 
 
 @app.command()
@@ -44,9 +111,7 @@ def chat(  # noqa: PLR0913, PLR0917 - CLI options map one-to-one
         None, "--llm", help="Override the provider: ollama, openai or fake."
     ),
     call_id: str | None = typer.Option(None, "--call-id", help="Use this call id."),
-    channel: str = typer.Option(
-        "text", "--channel", help="Channel label recorded on the call."
-    ),
+    channel: str = typer.Option("text", "--channel", help="Channel label recorded on the call."),
 ) -> None:
     """Interactive terminal session (or script) that prints tools and policy decisions."""
     try:
@@ -62,3 +127,162 @@ def chat(  # noqa: PLR0913, PLR0917 - CLI options map one-to-one
         typer.echo(f"clinic-voice chat: {error}", err=True)
         raise typer.Exit(1) from error
     raise typer.Exit(code)
+
+
+@app.command()
+def graph(
+    mermaid: bool = typer.Option(False, "--mermaid", help="Print the compiled graph as Mermaid."),
+    write: Path | None = typer.Option(
+        None, "--write", help="Write the generated document to this path."
+    ),
+) -> None:
+    """Export the compiled LangGraph (Mermaid) to stdout or a document."""
+    compiled = build_graph()
+    if not mermaid and write is None:
+        typer.echo("usage: clinic-voice graph --mermaid [--write PATH]", err=True)
+        raise typer.Exit(2)
+    body = render_graph_document(compiled) if write is not None else render_mermaid(compiled)
+    if write is not None:
+        write.write_text(body, encoding="utf-8")
+        typer.echo(f"graph document written to {write}")
+    else:
+        typer.echo(body)
+
+
+@app.command("eval")
+def eval_(
+    model: str = typer.Option("fake", "--model", help="Model backend: fake or ollama."),
+    out: Path = typer.Option(Path("."), "--out", help="Directory for eval-report.json."),
+    scenario: str | None = typer.Option(None, "--scenario", help="Run only this scenario id."),
+) -> None:
+    """Run the smoke scenario suite through the graph and write a JSON report."""
+    from clinic_voice_agent.adapters.cli.eval import eval_command  # noqa: PLC0415
+
+    raise typer.Exit(eval_command(model=model, out=out, scenario=scenario))
+
+
+@audit_app.command("verify")
+def audit_verify() -> None:
+    """Verify the hash chain; exit 1 on tampering (prints the first bad sequence)."""
+    raise typer.Exit(audit_verify_command())
+
+
+@privacy_app.command("erase")
+def privacy_erase(
+    patient_id: str = typer.Argument(..., help="Patient id, for example P0010."),
+    yes: bool = typer.Option(False, "--yes", help="Do not ask for confirmation."),
+) -> None:
+    """Anonymize the personal and clinical data of one patient (LOPDP)."""
+    raise typer.Exit(privacy_erase_command(patient_id, yes=yes))
+
+
+@app.command()
+def serve(
+    demo: bool = typer.Option(False, "--demo", help="Serve the demo dataset."),
+    host: str = typer.Option("127.0.0.1", "--host", help="Bind address."),
+    port: int = typer.Option(22005, "--port", help="Bind port."),
+    no_open: bool = typer.Option(False, "--no-open", help="Do not open a browser."),
+) -> None:
+    """API and UI server (arrives in T14)."""
+    del demo, host, port, no_open
+    _not_available("serve")
+
+
+@app.command()
+def call(
+    mic: bool = typer.Option(False, "--mic", help="Use the local microphone."),
+    wav: Path | None = typer.Option(None, "--wav", help="Replay a caller WAV file."),
+    out: Path | None = typer.Option(None, "--out", help="Write the agent audio here."),
+    list_devices: bool = typer.Option(
+        False, "--list-devices", help="List input/output audio devices."
+    ),
+) -> None:
+    """Voice call over microphone or WAV (arrives in T13)."""
+    del mic, wav, out, list_devices
+    _not_available("call")
+
+
+@recordings_app.command("purge")
+def recordings_purge(
+    days: int | None = typer.Option(None, "--days", help="Retention override in days."),
+) -> None:
+    """Purge expired recordings (arrives in T16)."""
+    del days
+    _not_available("recordings purge")
+
+
+@stt_app.command("transcribe")
+def stt_transcribe(
+    file: Path = typer.Argument(..., help="WAV file to transcribe."),
+    model: str | None = typer.Option(None, "--model", help="Whisper model size."),
+) -> None:
+    """Transcribe a WAV file (arrives in T12)."""
+    del file, model
+    _not_available("stt transcribe")
+
+
+@tts_app.command("install")
+def tts_install(
+    voice: str | None = typer.Option(None, "--voice", help="Piper voice name."),
+) -> None:
+    """Install the Piper sidecar (arrives in T12)."""
+    del voice
+    _not_available("tts install")
+
+
+@tts_app.command("serve")
+def tts_serve() -> None:
+    """Start the Piper sidecar (arrives in T12)."""
+    _not_available("tts serve")
+
+
+@tts_app.command("say")
+def tts_say(
+    text: str = typer.Argument(..., help="Text to synthesize."),
+    out: Path | None = typer.Option(None, "--out", help="Destination WAV file."),
+) -> None:
+    """Synthesize one sentence (arrives in T12)."""
+    del text, out
+    _not_available("tts say")
+
+
+@tts_app.command("status")
+def tts_status() -> None:
+    """Show the sidecar status (arrives in T12)."""
+    _not_available("tts status")
+
+
+@voice_app.command("list")
+def voice_list() -> None:
+    """List pinned STT models and TTS voices (arrives in T12)."""
+    _not_available("voice list")
+
+
+@voice_app.command("download")
+def voice_download(
+    name: str = typer.Argument(..., help="Model or voice name."),
+) -> None:
+    """Download a pinned model or voice (arrives in T12)."""
+    del name
+    _not_available("voice download")
+
+
+@sip_app.command("config")
+def sip_config(
+    write_env: bool = typer.Option(False, "--write-env", help="Write sip.env with secrets."),
+) -> None:
+    """Generate SIP parameters and secrets (arrives in T15)."""
+    del write_env
+    _not_available("sip config")
+
+
+@sip_app.command("status")
+def sip_status() -> None:
+    """Show AudioSocket, AMI and endpoint status (arrives in T15)."""
+    _not_available("sip status")
+
+
+@ui_app.command("build")
+def ui_build() -> None:
+    """Build the React SPA (arrives in T17)."""
+    _not_available("ui build")
