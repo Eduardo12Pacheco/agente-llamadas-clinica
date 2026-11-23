@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import stat
 from pathlib import Path
 
@@ -33,7 +34,8 @@ def test_prepare_environment_writes_private_idempotent_file(tmp_home: Path) -> N
     path = tmp_home / SIP_ENV_FILE
     assert environment.path == path
     assert path.is_file()
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    if os.name == "posix":
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
     values = dict(line.split("=", 1) for line in path.read_text().splitlines())
     assert set(values) == set(REQUIRED_KEYS)
     assert values["HOST_LAN_IP"] == "192.168.1.50"
