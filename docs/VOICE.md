@@ -162,6 +162,10 @@ stream del modelo.
 
 ### Grabación
 
-Sigue desactivada por defecto (`CLINIC_RECORDING_ENABLED=false`). La frase de consentimiento y la
-detección de negativa viven en `application/voice/consent.py`; el grabador de dos canales y la
-purga por retención se conectan en T16.
+Sigue desactivada por defecto (`CLINIC_RECORDING_ENABLED=false`). Con la
+grabación activa, la primera frase de la llamada es el consentimiento; una
+negativa clara la desactiva y el silencio cuenta como consentimiento implícito
+(ambos auditados). `WavRecorder` escribe un WAV PCM16 de dos canales a 16 kHz
+(izquierda llamante, derecha agente) alineado a la trama de 20 ms y con permisos
+0600. `clinic-voice recordings purge [--days N]` aplica la retención y audita
+`privacy.recording_purged`. Los detalles de política están en `docs/POLICY.md`.
