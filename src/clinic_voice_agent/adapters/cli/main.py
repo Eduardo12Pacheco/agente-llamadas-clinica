@@ -198,15 +198,33 @@ def privacy_erase(
 
 
 @app.command()
-def serve(
-    demo: bool = typer.Option(False, "--demo", help="Serve the demo dataset."),
+def serve(  # noqa: PLR0913, PLR0917 - CLI options map one-to-one
+    demo: bool = typer.Option(
+        False, "--demo", help="Serve the offline demo dataset and fake components."
+    ),
     host: str = typer.Option("127.0.0.1", "--host", help="Bind address."),
     port: int = typer.Option(22005, "--port", help="Bind port."),
     no_open: bool = typer.Option(False, "--no-open", help="Do not open a browser."),
+    manage_tts: bool = typer.Option(
+        True, "--manage-tts/--no-manage-tts", help="Start the local Piper sidecar when installed."
+    ),
+    sip: bool = typer.Option(
+        False, "--sip/--no-sip", help="Start the AudioSocket listener (arrives in T15)."
+    ),
 ) -> None:
-    """API and UI server (arrives in T14)."""
-    del demo, host, port, no_open
-    _not_available("serve")
+    """API and UI server for the operator console and simulator."""
+    from clinic_voice_agent.adapters.cli.serve import serve_command  # noqa: PLC0415
+
+    raise typer.Exit(
+        serve_command(
+            demo=demo,
+            host=host,
+            port=port,
+            no_open=no_open,
+            manage_tts=manage_tts,
+            sip=sip,
+        )
+    )
 
 
 @app.command()
