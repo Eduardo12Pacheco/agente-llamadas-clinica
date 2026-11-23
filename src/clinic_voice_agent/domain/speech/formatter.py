@@ -65,7 +65,7 @@ _MONEY_SUFFIX = re.compile(r"(\d+(?:[.,]\d{1,2})?)\s*(?:USD|dólares|dolares)\b"
 _PHONE = re.compile(r"\+\s?593(?:[\s.-]?\d){8,9}(?!\d)")
 _PAREN_PHONE = re.compile(r"\(\d{2,3}\)\s*\d{3}[\s.-]?\d{4}(?!\d)")
 _CEDULA = re.compile(r"(?<!\d)(?:\d[\s.-]?){9}\d(?!\d)")
-_INTEGER = re.compile(r"(?<![\d:/\-])\b\d+\b(?![:/\-])")
+_INTEGER = re.compile(r"(?<!\d)\d+(?!\d)")
 
 _ORDINALS = {
     1: "primero",

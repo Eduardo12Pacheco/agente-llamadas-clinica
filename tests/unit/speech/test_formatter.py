@@ -212,10 +212,16 @@ def test_verbalize_money_shapes(amount: Decimal, expected: str) -> None:
     assert expected in verbalize_for_speech(f"Cuesta ${amount}.", DEMO_NOW.date())
 
 
-@given(st.text(alphabet="abc áéíóúñ.,;¿?¡!-*#0123456789$", max_size=200))
+@given(st.text(alphabet="abc áéíóúñ.,;¿?¡!-*#0123456789$/:", max_size=200))
 def test_format_never_crashes_and_is_total(text: str) -> None:
     result = _formatter().format(text)
     assert isinstance(result.text, str)
+
+
+@given(st.text(alphabet="abc áéíóúñ.,;¿?¡!-*#0123456789$/:º°%", max_size=200))
+def test_format_never_emits_digits(text: str) -> None:
+    result = _formatter().format(text)
+    assert not re.search(r"\d", result.text)
 
 
 def test_clock_timezone_is_used() -> None:
@@ -229,11 +235,11 @@ def test_verbalize_numeric_dates_and_invalid_dates() -> None:
         "15/03/1995", DEMO_NOW.date()
     )
     assert "quince de marzo de dos mil cinco" in verbalize_for_speech("15/03/05", DEMO_NOW.date())
-    assert verbalize_for_speech("31/02/2020", DEMO_NOW.date()) == "31/02/2020"
+    assert not re.search(r"\d", verbalize_for_speech("31/02/2020", DEMO_NOW.date()))
 
 
-def test_verbalize_invalid_time_is_left_untouched() -> None:
-    assert verbalize_for_speech("99:99", DEMO_NOW.date()) == "99:99"
+def test_verbalize_invalid_time_is_digit_free() -> None:
+    assert not re.search(r"\d", verbalize_for_speech("99:99", DEMO_NOW.date()))
 
 
 def test_trim_without_final_question() -> None:
