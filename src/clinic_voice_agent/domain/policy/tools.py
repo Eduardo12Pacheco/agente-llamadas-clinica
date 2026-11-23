@@ -245,6 +245,7 @@ TOOL_CATALOG: dict[str, ToolSpec] = {
             protocol=Classification.P0,
             escalated=Classification.P0,
             target=Classification.P0,
+            ticket_id=Classification.P0,
         ),
     ),
 }
