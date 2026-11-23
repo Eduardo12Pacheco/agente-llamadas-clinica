@@ -86,13 +86,14 @@ export function SimulatorPage() {
     };
   }, []);
 
-  const activeCallKey = session.callId ?? scenarioCallId;
+  const showScenario = Boolean(playingId) && !session.active;
+  const activeCallKey = showScenario
+    ? scenarioCallId
+    : session.callId ?? scenarioCallId;
   const { events } = useEventStream(
     activeCallKey ?? undefined,
     Boolean(activeCallKey),
   );
-
-  const showScenario = Boolean(playingId) && !session.active;
   const scenarioTurns = useMemo<TranscriptEntry[]>(() => {
     if (!scenarioCallId) return [];
     const latencies = scenarioLatencies(events);
