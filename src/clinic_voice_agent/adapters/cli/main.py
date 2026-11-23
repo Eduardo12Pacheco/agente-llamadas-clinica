@@ -15,6 +15,17 @@ from clinic_voice_agent.adapters.cli.admin import (
 )
 from clinic_voice_agent.adapters.cli.chat import run_chat
 from clinic_voice_agent.adapters.cli.doctor import doctor_command
+from clinic_voice_agent.adapters.cli.tts import (
+    tts_install_command,
+    tts_say_command,
+    tts_serve_command,
+    tts_status_command,
+)
+from clinic_voice_agent.adapters.cli.voice import (
+    stt_transcribe_command,
+    voice_download_command,
+    voice_list_command,
+)
 from clinic_voice_agent.application.graph.builder import build_graph
 from clinic_voice_agent.application.graph.mermaid import (
     render_graph_document,
@@ -31,9 +42,9 @@ app = typer.Typer(
 
 audit_app = typer.Typer(help="Auditoría encadenada por hash.", no_args_is_help=True)
 privacy_app = typer.Typer(help="Derechos LOPDP.", no_args_is_help=True)
-stt_app = typer.Typer(help="Reconocimiento de voz (llega en T12).", no_args_is_help=True)
-tts_app = typer.Typer(help="Síntesis de voz (llega en T12).", no_args_is_help=True)
-voice_app = typer.Typer(help="Voces y modelos (llega en T12).", no_args_is_help=True)
+stt_app = typer.Typer(help="Reconocimiento de voz (faster-whisper).", no_args_is_help=True)
+tts_app = typer.Typer(help="Síntesis de voz con Piper aislado.", no_args_is_help=True)
+voice_app = typer.Typer(help="Modelos Whisper y voces Piper verificadas.", no_args_is_help=True)
 sip_app = typer.Typer(help="Telefonía SIP (llega en T15).", no_args_is_help=True)
 recordings_app = typer.Typer(help="Grabaciones (llega en T16).", no_args_is_help=True)
 ui_app = typer.Typer(help="Interfaz web (llega en T17).", no_args_is_help=True)
@@ -226,55 +237,56 @@ def stt_transcribe(
     file: Path = typer.Argument(..., help="WAV file to transcribe."),
     model: str | None = typer.Option(None, "--model", help="Whisper model size."),
 ) -> None:
-    """Transcribe a WAV file (arrives in T12)."""
-    del file, model
-    _not_available("stt transcribe")
+    """Transcribe a WAV file and print text plus stt_ms and RTF."""
+    raise typer.Exit(stt_transcribe_command(file, model))
 
 
 @tts_app.command("install")
 def tts_install(
     voice: str | None = typer.Option(None, "--voice", help="Piper voice name."),
 ) -> None:
-    """Install the Piper sidecar (arrives in T12)."""
-    del voice
-    _not_available("tts install")
+    """Install Piper in a private venv and download the voice."""
+    raise typer.Exit(tts_install_command(voice))
 
 
 @tts_app.command("serve")
-def tts_serve() -> None:
-    """Start the Piper sidecar (arrives in T12)."""
-    _not_available("tts serve")
+def tts_serve(
+    voice: str | None = typer.Option(None, "--voice", help="Piper voice name."),
+) -> None:
+    """Run the Piper HTTP sidecar in the foreground."""
+    raise typer.Exit(tts_serve_command(voice))
 
 
 @tts_app.command("say")
 def tts_say(
     text: str = typer.Argument(..., help="Text to synthesize."),
     out: Path | None = typer.Option(None, "--out", help="Destination WAV file."),
+    voice: str | None = typer.Option(None, "--voice", help="Piper voice name."),
+    speaker_id: int | None = typer.Option(None, "--speaker-id", help="Multi-speaker voice id."),
 ) -> None:
-    """Synthesize one sentence (arrives in T12)."""
-    del text, out
-    _not_available("tts say")
+    """Synthesize one sentence through the sidecar; play it or write a WAV."""
+    raise typer.Exit(tts_say_command(text, out=out, voice=voice, speaker_id=speaker_id))
 
 
 @tts_app.command("status")
 def tts_status() -> None:
-    """Show the sidecar status (arrives in T12)."""
-    _not_available("tts status")
+    """Show the sidecar status as JSON."""
+    raise typer.Exit(tts_status_command())
 
 
 @voice_app.command("list")
 def voice_list() -> None:
-    """List pinned STT models and TTS voices (arrives in T12)."""
-    _not_available("voice list")
+    """List pinned STT models and TTS voices with verification state."""
+    raise typer.Exit(voice_list_command())
 
 
 @voice_app.command("download")
 def voice_download(
+    kind: str = typer.Argument(..., help="Kind: stt or voice."),
     name: str = typer.Argument(..., help="Model or voice name."),
 ) -> None:
-    """Download a pinned model or voice (arrives in T12)."""
-    del name
-    _not_available("voice download")
+    """Download a pinned STT model or Piper voice (size + SHA-256 checked)."""
+    raise typer.Exit(voice_download_command(kind, name))
 
 
 @sip_app.command("config")

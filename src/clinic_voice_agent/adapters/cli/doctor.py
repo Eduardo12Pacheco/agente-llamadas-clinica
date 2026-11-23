@@ -11,9 +11,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from clinic_voice_agent.adapters.audio.silero_vad import MODEL_SHA256, MODEL_SIZE
 from clinic_voice_agent.adapters.cli.render import console, doctor_table
 from clinic_voice_agent.adapters.persistence.db import make_engine, try_load_vec, upgrade_to_head
-from clinic_voice_agent.bootstrap import build_chat_model
+from clinic_voice_agent.bootstrap import build_chat_model, resource_kb_root
 from clinic_voice_agent.config import Settings
 
 OK = "ok"
@@ -153,6 +154,76 @@ def _check_llm(settings: Settings, offline: bool) -> CheckResult:
             network=True,
         )
     return CheckResult("llm", FAIL, status.detail or "model unavailable", network=True)
+
+
+@register_check("vad_model")
+def _check_vad_model(settings: Settings, offline: bool) -> CheckResult:
+    del settings, offline
+    path = resource_kb_root() / "models" / "silero_vad.onnx"
+    try:
+        size = path.stat().st_size
+    except OSError:
+        return CheckResult("vad_model", FAIL, "Silero VAD model missing")
+    if size != MODEL_SIZE:
+        return CheckResult("vad_model", FAIL, f"size {size} != {MODEL_SIZE}")
+    import hashlib  # noqa: PLC0415 - only needed by this check
+
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest != MODEL_SHA256:
+        return CheckResult("vad_model", FAIL, "Silero VAD SHA-256 mismatch")
+    return CheckResult("vad_model", OK, f"Silero VAD v6.2.3 verified ({size} bytes)")
+
+
+@register_check("stt_model", network=True)
+def _check_stt_model(settings: Settings, offline: bool) -> CheckResult:
+    del offline
+    if settings.stt_provider == "fake":
+        return CheckResult("stt_model", OK, "deterministic scripted STT", network=True)
+    from clinic_voice_agent.adapters.audio.faster_whisper_stt import _cuda_device_count  # noqa: PLC0415
+    from clinic_voice_agent.adapters.audio.model_store import ModelStore  # noqa: PLC0415
+
+    device = settings.stt_device
+    if device == "auto":
+        device = "cuda" if _cuda_device_count() > 0 else "cpu"
+    store = ModelStore.bundled(settings.home)
+    if not store.verify("stt", settings.stt_model):
+        return CheckResult(
+            "stt_model",
+            FAIL,
+            f"{settings.stt_model} not downloaded (run `clinic-voice voice download stt "
+            f"{settings.stt_model}`)",
+            network=True,
+        )
+    return CheckResult(
+        "stt_model", OK, f"{settings.stt_model} verified · device {device}", network=True
+    )
+
+
+@register_check("tts", network=True)
+def _check_tts(settings: Settings, offline: bool) -> CheckResult:
+    del offline
+    if settings.tts_engine == "fake":
+        return CheckResult("tts", OK, "deterministic fake TTS", network=True)
+    from clinic_voice_agent.adapters.audio.model_store import ModelStore  # noqa: PLC0415
+    from clinic_voice_agent.adapters.audio.piper_http_tts import PiperHttpTts  # noqa: PLC0415
+
+    voice_ok = ModelStore.bundled(settings.home).verify("voice", settings.tts_voice)
+    adapter = PiperHttpTts(
+        base_url=settings.tts_url,
+        voice=settings.tts_voice,
+        speaker_id=settings.tts_speaker_id,
+        length_scale=settings.tts_length_scale,
+    )
+    status = asyncio.run(adapter.healthcheck())
+    detail = f"{settings.tts_voice} · {status.detail}"
+    if not voice_ok:
+        return CheckResult(
+            "tts",
+            FAIL,
+            f"voice {settings.tts_voice} not downloaded; {detail}",
+            network=True,
+        )
+    return CheckResult("tts", OK if status.ok else FAIL, detail, network=True)
 
 
 @register_check("ports")

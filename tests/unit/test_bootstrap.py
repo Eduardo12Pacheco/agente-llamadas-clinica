@@ -6,11 +6,23 @@ from pathlib import Path
 
 import pytest
 
+from clinic_voice_agent.adapters.audio.energy_vad import EnergyVad
+from clinic_voice_agent.adapters.audio.fake_tts import FakeTts
+from clinic_voice_agent.adapters.audio.faster_whisper_stt import FasterWhisperStt
+from clinic_voice_agent.adapters.audio.piper_http_tts import PiperHttpTts
+from clinic_voice_agent.adapters.audio.silero_vad import SileroVad
 from clinic_voice_agent.adapters.embeddings.fake import FakeEmbedder
 from clinic_voice_agent.adapters.llm.fake import FakeChatModelPort, ScriptExhausted
 from clinic_voice_agent.adapters.persistence.db import make_engine
 from clinic_voice_agent.application.rag.retriever import HybridKnowledgeSearch
-from clinic_voice_agent.bootstrap import build_chat_model, build_embedder, build_knowledge
+from clinic_voice_agent.bootstrap import (
+    build_chat_model,
+    build_embedder,
+    build_knowledge,
+    build_stt,
+    build_tts,
+    build_vad,
+)
 from clinic_voice_agent.config import Settings
 
 
@@ -70,3 +82,33 @@ async def test_build_knowledge_can_skip_ingestion(tmp_path: Path) -> None:
     bundle = await build_knowledge(settings, engine, ingest=False)
     assert bundle.summary.documents == 0
     assert await bundle.public.search("horario", k=3) == []
+
+
+def test_build_stt_fake_reads_the_transcript_script(tmp_path: Path) -> None:
+    script = tmp_path / "stt.txt"
+    script.write_text("# caller lines\nHola, buenos días.\n\nQuiero una cita.\n", encoding="utf-8")
+    settings = Settings(home=tmp_path, stt_provider="fake", stt_script=script)
+    port = build_stt(settings)
+    transcript = port.transcribe_sync(b"\x00\x00")  # type: ignore[attr-defined]
+    assert transcript.text == "Hola, buenos días."
+
+
+def test_build_stt_faster_whisper_does_not_load_the_model(tmp_path: Path) -> None:
+    port = build_stt(Settings(home=tmp_path, stt_provider="faster-whisper", stt_model="tiny"))
+    assert isinstance(port, FasterWhisperStt)
+    assert port.describe().model == "tiny"
+    assert port.describe().loaded is False
+
+
+def test_build_tts_fake_and_piper(tmp_path: Path) -> None:
+    fake = build_tts(Settings(home=tmp_path, tts_engine="fake"))
+    assert isinstance(fake, FakeTts)
+    piper = build_tts(Settings(home=tmp_path, tts_engine="piper-http"))
+    assert isinstance(piper, PiperHttpTts)
+    assert piper.describe().voice == "es_ES-davefx-medium"
+
+
+def test_build_vad_uses_silero_and_falls_back(tmp_path: Path) -> None:
+    settings = Settings(home=tmp_path)
+    assert isinstance(build_vad(settings), SileroVad)
+    assert isinstance(build_vad(settings, model_path=tmp_path / "missing.onnx"), EnergyVad)

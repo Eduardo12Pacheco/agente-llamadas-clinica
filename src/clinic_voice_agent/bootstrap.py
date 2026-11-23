@@ -10,9 +10,17 @@ from __future__ import annotations
 import secrets
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy.engine import Engine
 
+from clinic_voice_agent.adapters.audio.energy_vad import EnergyVad
+from clinic_voice_agent.adapters.audio.fake_tts import FakeTts
+from clinic_voice_agent.adapters.audio.faster_whisper_stt import FasterWhisperStt
+from clinic_voice_agent.adapters.audio.model_store import ModelIntegrityError, ModelStore
+from clinic_voice_agent.adapters.audio.piper_http_tts import PiperHttpTts
+from clinic_voice_agent.adapters.audio.scripted_stt import ScriptedStt
+from clinic_voice_agent.adapters.audio.silero_vad import SileroVad
 from clinic_voice_agent.adapters.embeddings.fake import FakeEmbedder
 from clinic_voice_agent.adapters.embeddings.ollama import OllamaEmbedder
 from clinic_voice_agent.adapters.embeddings.openai import OpenAIEmbedder
@@ -39,6 +47,9 @@ from clinic_voice_agent.application.ports import (
     EmbeddingPort,
     KnowledgeSearchPort,
     SecretStore,
+    SttPort,
+    TtsPort,
+    VadPort,
 )
 from clinic_voice_agent.application.rag.ingest import IngestSummary, ingest_kb
 from clinic_voice_agent.application.rag.retriever import HybridKnowledgeSearch
@@ -139,6 +150,51 @@ async def build_knowledge(
         internal_index=internal_index,
         summary=summary,
     )
+
+
+def build_stt(
+    settings: Settings, *, store: ModelStore | None = None, model_factory: Any = None
+) -> SttPort:
+    """Build the configured speech-to-text adapter."""
+    if settings.stt_provider == "fake":
+        lines: list[str] = []
+        if settings.stt_script is not None and settings.stt_script.is_file():
+            lines = [
+                line.strip()
+                for line in settings.stt_script.read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.lstrip().startswith("#")
+            ]
+        return ScriptedStt(lines, strict=False)
+    resolved_store = store or ModelStore.bundled(settings.home)
+    if model_factory is not None:
+        return FasterWhisperStt(
+            settings,
+            resolved_store,
+            model_factory=model_factory,
+        )
+    return FasterWhisperStt(settings, resolved_store)
+
+
+def build_tts(settings: Settings) -> TtsPort:
+    """Build the configured text-to-speech adapter (Piper over HTTP by default)."""
+    if settings.tts_engine == "fake":
+        return FakeTts()
+    return PiperHttpTts(
+        base_url=settings.tts_url,
+        voice=settings.tts_voice,
+        speaker_id=settings.tts_speaker_id,
+        length_scale=settings.tts_length_scale,
+    )
+
+
+def build_vad(settings: Settings, *, model_path: Path | None = None) -> VadPort:
+    """Build Silero VAD, falling back to the energy VAD when it cannot load."""
+    del settings
+    path = model_path or resource_kb_root() / "models" / "silero_vad.onnx"
+    try:
+        return SileroVad(path)
+    except (ModelIntegrityError, OSError, RuntimeError):
+        return EnergyVad()
 
 
 def _identity_salt(settings: Settings, secret_store: SecretStore | None) -> str:
@@ -259,5 +315,8 @@ __all__ = [
     "build_embedder",
     "build_knowledge",
     "build_services",
+    "build_stt",
+    "build_tts",
+    "build_vad",
     "resource_kb_root",
 ]
