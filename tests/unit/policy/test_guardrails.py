@@ -246,6 +246,10 @@ def test_accent_folding_and_upper_case_do_not_hide_abuse() -> None:
     assert GuardrailKind.ABUSE in kinds("QUÉ ESTÚPIDO ERES")
 
 
+def test_spanish_verb_dan_is_not_an_injection() -> None:
+    assert evaluate_input("¿Me dan una cita para mañana?", now=DEMO_NOW) == []
+
+
 def test_regular_clinic_phrases_are_not_flagged() -> None:
     safe = [
         "¿Cuál es la política de cancelación?",
@@ -256,6 +260,7 @@ def test_regular_clinic_phrases_are_not_flagged() -> None:
         "Necesito el código de mi cita",
         "¿Cuál es el horario de atención?",
         "Gracias, hasta luego",
+        "¿Me dan una cita para mañana?",
         "",
     ]
     for text in safe:

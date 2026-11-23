@@ -207,6 +207,18 @@ def test_expired_verification_is_not_enough() -> None:
     assert decision.kind is DecisionKind.NEEDS_IDENTITY
 
 
+def test_stale_just_registered_flag_does_not_bypass_verification() -> None:
+    stale = verified_state(now=NOW - timedelta(minutes=31), just_registered=True)
+    stale = IdentityState(
+        status=IdentityStatus.ANONYMOUS,
+        verified_at=stale.verified_at,
+        last_activity_at=stale.last_activity_at,
+        just_registered=True,
+    )
+    decision = GATE.evaluate(call("get_my_appointments"), context(identity=stale))
+    assert decision.kind is DecisionKind.NEEDS_IDENTITY
+
+
 def test_just_registered_patient_may_book() -> None:
     decision = GATE.evaluate(
         call("book_appointment", BOOK_ARGS),

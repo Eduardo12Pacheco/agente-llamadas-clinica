@@ -18,7 +18,7 @@ from typing import Any
 
 from clinic_voice_agent.domain.cedula import normalize_cedula
 from clinic_voice_agent.domain.clinic import BRANCHES, PRACTITIONERS, SERVICES
-from clinic_voice_agent.domain.identity import IdentityPolicy, IdentityState
+from clinic_voice_agent.domain.identity import VERIFICATION_TTL, IdentityPolicy, IdentityState
 from clinic_voice_agent.domain.models import ChannelKind
 from clinic_voice_agent.domain.policy.risk import RiskAssessment, RiskFacts, assess_risk
 from clinic_voice_agent.domain.policy.tools import (
@@ -397,7 +397,12 @@ class PolicyGate:
 
     @staticmethod
     def _verified(ctx: GateContext) -> bool:
-        return IdentityPolicy.is_verified(ctx.identity, ctx.now) or ctx.identity.just_registered
+        if IdentityPolicy.is_verified(ctx.identity, ctx.now):
+            return True
+        if not ctx.identity.just_registered:
+            return False
+        reference = ctx.identity.last_activity_at or ctx.identity.verified_at
+        return reference is not None and ctx.now - reference < VERIFICATION_TTL
 
     @staticmethod
     def _budget_denied(

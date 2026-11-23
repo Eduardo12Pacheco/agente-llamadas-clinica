@@ -129,6 +129,8 @@ class IdentityPolicy:
         A guardian acting for a minor can only access the minor's data; their
         own patient record is deliberately excluded while ``acting_for`` is set.
         """
+        if state.status is not IdentityStatus.VERIFIED:
+            return False
         subject = state.acting_for if state.acting_for is not None else state.patient_id
         return subject is not None and patient_id == subject
 

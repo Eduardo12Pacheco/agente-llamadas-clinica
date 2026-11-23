@@ -165,6 +165,14 @@ def test_anonymous_cannot_access_any_patient() -> None:
     assert IdentityPolicy.can_access(IdentityState(), "P0001") is False
 
 
+def test_unverified_state_with_a_patient_id_cannot_access_data() -> None:
+    state = IdentityState(
+        status=IdentityStatus.COLLECTING_DOB,
+        patient_id="P0001",
+    )
+    assert IdentityPolicy.can_access(state, "P0001") is False
+
+
 def test_mark_registered_marks_the_caller_as_just_registered() -> None:
     state = IdentityState(status=IdentityStatus.COLLECTING_DOB)
     registered = IdentityPolicy.mark_registered(state, patient_id="P0001", now=DEMO_NOW)
