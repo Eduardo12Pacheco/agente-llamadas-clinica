@@ -27,6 +27,13 @@ from pydantic import Field
 from clinic_voice_agent.domain.models import ModelInfo, ModelStatus
 
 _TEMPLATE = re.compile(r"^\$(slot|appt)\[(\d+)\]$")
+_SLOT_FIELD_TEMPLATE = re.compile(r"^\$slot_(id|start|branch|practitioner)\[(\d+)\]$")
+_SLOT_FIELDS = {
+    "id": "slot_id",
+    "start": "start_at",
+    "branch": "branch",
+    "practitioner": "practitioner_id",
+}
 _SCRIPT_KEYS = ("steps", "llm", "turns")
 
 
@@ -39,7 +46,9 @@ def _resolve_args(args: Mapping[str, Any], messages: Sequence[BaseMessage]) -> d
     return {key: _resolve_value(value, messages) for key, value in args.items()}
 
 
-def _resolve_value(value: Any, messages: Sequence[BaseMessage]) -> Any:
+def _resolve_value(  # noqa: PLR0911 - one branch per placeholder shape
+    value: Any, messages: Sequence[BaseMessage]
+) -> Any:
     if isinstance(value, Mapping):
         return {key: _resolve_value(item, messages) for key, item in value.items()}
     if isinstance(value, list):
@@ -48,6 +57,9 @@ def _resolve_value(value: Any, messages: Sequence[BaseMessage]) -> Any:
         return value
     match = _TEMPLATE.match(value)
     if match is None:
+        field_match = _SLOT_FIELD_TEMPLATE.match(value)
+        if field_match is not None:
+            return _slot_field(messages, field_match.group(1), int(field_match.group(2)))
         return value
     kind, raw_index = match.groups()
     index = int(raw_index)
@@ -55,6 +67,19 @@ def _resolve_value(value: Any, messages: Sequence[BaseMessage]) -> Any:
     if index >= len(values):
         return value
     return values[index]
+
+
+def _slot_field(messages: Sequence[BaseMessage], field: str, index: int) -> Any:
+    payload = _latest_tool_payload(messages, "find_available_slots")
+    if payload is None:
+        return f"$slot_{field}[{index}]"
+    raw = payload.get("slots", [])
+    if not isinstance(raw, list) or index >= len(raw):
+        return f"$slot_{field}[{index}]"
+    item = raw[index]
+    if not isinstance(item, Mapping):
+        return f"$slot_{field}[{index}]"
+    return item.get(_SLOT_FIELDS[field], f"$slot_{field}[{index}]")
 
 
 def _latest_tool_payload(messages: Sequence[BaseMessage], name: str) -> Mapping[str, Any] | None:

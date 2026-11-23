@@ -168,6 +168,7 @@ class _CallContext:
     filter_state: FilterValues = field(default_factory=FilterValues)
     next_turn: int = 0
     tools_used: list[str] = field(default_factory=list)
+    identity_status: str = "anonymous"
 
 
 class _EventCollector:
@@ -306,8 +307,19 @@ class ClinicVoiceAgent:
         caller_label: str | None = None,
     ) -> CallHandle:
         """Create the call row and return its handle with the greeting."""
+        return self.start_call_with_id(
+            str(uuid.uuid4()), channel=channel, caller_label=caller_label
+        )
+
+    def start_call_with_id(
+        self,
+        call_id: str,
+        *,
+        channel: str | ChannelKind = ChannelKind.TEXT,
+        caller_label: str | None = None,
+    ) -> CallHandle:
+        """Create a call row with a caller-supplied id (CLI ``--call-id``/evals)."""
         kind = channel if isinstance(channel, ChannelKind) else ChannelKind(str(channel))
-        call_id = str(uuid.uuid4())
         now = self._clock.now()
         call = self._services.calls.start(
             call_id=call_id,
@@ -761,6 +773,18 @@ class ClinicVoiceAgent:
         interrupt_payload: Mapping[str, Any] | None,
     ) -> AgentReply:
         owner = str(values.get("owner", "bot"))
+        identity = identity_from_dict(values.get("identity"))
+        if identity.status.value != context.identity_status:
+            context.identity_status = identity.status.value
+            collector.emit(
+                "identity.state",
+                context.call_id,
+                {
+                    "status": identity.status.value,
+                    "patient_id": identity.patient_id,
+                    "acting_for": identity.acting_for,
+                },
+            )
         collector.emit(
             "transcript.turn",
             context.call_id,

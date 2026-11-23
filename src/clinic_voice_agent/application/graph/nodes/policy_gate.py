@@ -24,6 +24,7 @@ from clinic_voice_agent.domain.policy.gate import (
     PolicyGate,
     canonical_hash,
 )
+from clinic_voice_agent.domain.policy.redaction import redact
 from clinic_voice_agent.domain.policy.risk import RiskFacts
 from clinic_voice_agent.locale import es_ec
 
@@ -71,7 +72,9 @@ def _risk_facts(call: GateCall, ctx: CallRuntime) -> RiskFacts:
 
 
 @traced("policy_gate")
-async def policy_gate_node(state: VoiceState, runtime: Runtime[CallRuntime]) -> dict[str, Any]:
+async def policy_gate_node(  # noqa: PLR0912 - documented D19 order
+    state: VoiceState, runtime: Runtime[CallRuntime]
+) -> dict[str, Any]:
     """Evaluate every pending tool call and route to the highest-precedence need."""
     ctx = require_context(runtime)
     message = _last_ai_message(state)
@@ -153,6 +156,24 @@ async def policy_gate_node(state: VoiceState, runtime: Runtime[CallRuntime]) -> 
         route = "execute_tools"
     else:
         route = "agent"
+
+    if ctx.events is not None:
+        for call, decision in zip(message.tool_calls, decisions, strict=False):
+            ctx.events.emit(
+                "policy.decision",
+                state.get("call_id"),
+                {
+                    "tool": str(call.get("name", "")),
+                    "args": {
+                        key: redact(str(value))
+                        for key, value in dict(call.get("args") or {}).items()
+                    },
+                    "kind": decision.kind.value,
+                    "reason_code": decision.reason_code,
+                    "rule_id": decision.risk.rule_id if decision.risk is not None else None,
+                    "risk": decision.risk.level.value if decision.risk is not None else None,
+                },
+            )
 
     return {
         "messages": tool_messages,

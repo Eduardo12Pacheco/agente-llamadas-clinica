@@ -111,6 +111,12 @@ async def handoff_node(state: VoiceState, runtime: Runtime[CallRuntime]) -> dict
         "target": "300",
         "summary": summary,
     }
+    if ctx.events is not None:
+        ctx.events.emit(
+            "handoff.created",
+            call_id,
+            {"reason": reason, "ticket_id": ticket_id, "priority": priority},
+        )
     return {
         "owner": "human",
         "handoff": handoff,

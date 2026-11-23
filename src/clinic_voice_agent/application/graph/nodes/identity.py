@@ -26,7 +26,7 @@ from clinic_voice_agent.domain.speech.confirm import classify_confirmation
 from clinic_voice_agent.domain.speech.dates_parse import parse_spoken_date
 from clinic_voice_agent.domain.speech.datetime_es import birthdate_to_words
 from clinic_voice_agent.domain.speech.digits import extract_cedula, spoken_to_digits
-from clinic_voice_agent.domain.speech.numbers import cedula_to_words
+from clinic_voice_agent.domain.speech.numbers import digits_to_words
 from clinic_voice_agent.locale import es_ec
 
 MAX_INPUT_RETRIES = 3
@@ -191,7 +191,9 @@ async def identity_node(  # noqa: PLR0911, PLR0912 - D18 state machine
         )
         return {
             "identity": identity_to_dict(advanced),
-            **_reply(es_ec.IDENTITY_CEDULA_READBACK.format(digits=cedula_to_words(digits))),
+            **_reply(
+                es_ec.IDENTITY_CEDULA_READBACK.format(digits=digits_to_words(digits, group=1))
+            ),
             "trace_events": [{"identity": {"event": "cedula_collected"}}],
         }
 
