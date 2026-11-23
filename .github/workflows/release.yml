@@ -175,6 +175,12 @@ jobs:
             shasum -a 256 ./*.whl ./*.tar.gz ./*.zip > SHA256SUMS
           fi
           test -s SHA256SUMS
+      - name: Ensure a baseline tag for the changelog
+        run: |
+          git fetch --tags
+          if ! git describe --tags --abbrev=0 >/dev/null 2>&1; then
+            git tag v0.0.0
+          fi
       - name: Generate the changelog
         id: git-cliff
         uses: orhun/git-cliff-action@v4.9.1
