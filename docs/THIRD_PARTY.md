@@ -28,3 +28,13 @@ separados).
 | cffi | 2.1.1 | https://pypi.org/project/cffi/ | MIT | |
 | pycparser | 3.12 | https://pypi.org/project/pycparser/ | BSD-3-Clause | |
 | argon2-cffi-bindings | 26.2.0 | https://pypi.org/project/argon2-cffi-bindings/ | MIT | |
+| LangChain Core | 1.8.4 | https://pypi.org/project/langchain-core/ | MIT | |
+| langchain-ollama | 1.1.0 | https://pypi.org/project/langchain-ollama/ | MIT | |
+| LangGraph | 1.2.24 | https://pypi.org/project/langgraph/ | MIT | |
+| langgraph-checkpoint-sqlite | 3.1.3 | https://pypi.org/project/langgraph-checkpoint-sqlite/ | MIT | |
+| aiosqlite | 0.22.1 | https://pypi.org/project/aiosqlite/ | MIT | |
+| HTTPX | 0.28.1 | https://pypi.org/project/httpx/ | BSD-3-Clause | |
+| sqlite-vec | 0.1.9 | https://pypi.org/project/sqlite-vec/ | MIT OR Apache-2.0 | |
+| NumPy | 2.5.5 | https://pypi.org/project/numpy/ | BSD-3-Clause | |
+| langchain-openai (optional/dev) | 1.8.5 | https://pypi.org/project/langchain-openai/ | MIT | |
+| respx (dev) | 0.23.1 | https://pypi.org/project/respx/ | BSD-3-Clause | |

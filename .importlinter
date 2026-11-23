@@ -23,6 +23,11 @@ forbidden_modules =
     sqlalchemy
     alembic
     argon2
+    langchain_core
+    langgraph
+    httpx
+    aiosqlite
+    sqlite_vec
 
 [importlinter:contract:application-frameworks]
 name: Application layer: no persistence frameworks
@@ -33,3 +38,9 @@ forbidden_modules =
     sqlalchemy
     alembic
     argon2
+    httpx
+    aiosqlite
+    sqlite_vec
+    onnxruntime
+    faster_whisper
+    ctranslate2
