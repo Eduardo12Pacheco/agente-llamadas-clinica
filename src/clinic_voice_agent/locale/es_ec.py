@@ -123,6 +123,18 @@ EMERGENCY_OFFER = "¿Desea que le comunique ahora con recepción?"
 EMERGENCY_DESCRIPTION = "El paciente reportó una posible emergencia dental."
 GREETING = "{greeting} Le habla la recepción de {clinic}. ¿En qué le puedo ayudar?"
 
+# --- voice session (T13) ---------------------------------------------------
+CALL_REPROMPT_1 = "¿Sigue ahí? Puede decirme en qué le ayudo."
+CALL_REPROMPT_2 = "Sigo atento. ¿Necesita algo más?"
+CALL_SILENCE_GOODBYE = "No escuché respuesta. Que tenga un buen día."
+CALL_MAX_DURATION = (
+    "Por el límite de duración de la llamada debo terminar. "
+    "Puede volver a llamarnos cuando lo necesite."
+)
+CALL_GOODBYE = "Con gusto. Que tenga un buen día."
+APPROVAL_REPROMPT = "Sigo consultando con recepción."
+DTMF_IGNORED = "Se ignoraron dígitos del teclado fuera del flujo de identificación."
+
 # --- tool-facing errors ----------------------------------------------------
 ERROR_UNKNOWN_SERVICE = "No encontré ese servicio en la clínica."
 ERROR_UNKNOWN_APPOINTMENT = "No encontré esa cita."
@@ -133,15 +145,22 @@ __all__ = [
     "APPROVAL_HOLD",
     "APPROVAL_MISSING",
     "APPROVAL_REJECTED",
+    "APPROVAL_REPROMPT",
     "APPROVAL_TIMEOUT",
     "BOOKING_CANCELLED",
     "BOOKING_CONFIRMED",
     "BOOKING_RESCHEDULED",
+    "CALL_GOODBYE",
+    "CALL_MAX_DURATION",
+    "CALL_REPROMPT_1",
+    "CALL_REPROMPT_2",
+    "CALL_SILENCE_GOODBYE",
     "CLINIC_NAME",
     "CONFIRMATION_CANCELLED",
     "CONFIRMATION_REASK",
     "CONFIRMATION_REJECTED",
     "CONFIRMATION_SUFFIX",
+    "DTMF_IGNORED",
     "EMERGENCY_DESCRIPTION",
     "EMERGENCY_OFFER",
     "EMERGENCY_PROTOCOL",
