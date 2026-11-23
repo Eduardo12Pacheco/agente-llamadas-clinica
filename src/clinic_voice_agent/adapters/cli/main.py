@@ -23,6 +23,7 @@ from clinic_voice_agent.adapters.cli.tts import (
     tts_serve_command,
     tts_status_command,
 )
+from clinic_voice_agent.adapters.cli.ui import ui_build_command
 from clinic_voice_agent.adapters.cli.voice import (
     stt_transcribe_command,
     voice_download_command,
@@ -49,7 +50,7 @@ tts_app = typer.Typer(help="Síntesis de voz con Piper aislado.", no_args_is_hel
 voice_app = typer.Typer(help="Modelos Whisper y voces Piper verificadas.", no_args_is_help=True)
 sip_app = typer.Typer(help="SIP telephony (Asterisk AudioSocket).", no_args_is_help=True)
 recordings_app = typer.Typer(help="Grabaciones de llamadas.", no_args_is_help=True)
-ui_app = typer.Typer(help="Interfaz web (llega en T17).", no_args_is_help=True)
+ui_app = typer.Typer(help="Interfaz web del operador.", no_args_is_help=True)
 
 app.add_typer(audit_app, name="audit")
 app.add_typer(privacy_app, name="privacy")
@@ -364,5 +365,7 @@ def sip_status() -> None:
 
 @ui_app.command("build")
 def ui_build() -> None:
-    """Build the React SPA (arrives in T17)."""
-    _not_available("ui build")
+    """Build the React console and copy it into the package static directory."""
+    code = ui_build_command()
+    if code:
+        raise typer.Exit(code=code)

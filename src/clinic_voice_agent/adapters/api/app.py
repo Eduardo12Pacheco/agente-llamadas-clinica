@@ -235,10 +235,19 @@ def _mount_spa(app: FastAPI) -> None:
     if assets.is_dir():
         app.mount("/assets", StaticFiles(directory=assets), name="assets")
 
-    @app.get("/{full_path:path}", include_in_schema=False)
+    @app.api_route("/{full_path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     async def spa_fallback(full_path: str) -> Any:
         if full_path.startswith("api/"):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not found")
+        if full_path:
+            if ".." in full_path.replace("\\", "/").split("/"):
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not found")
+            resolved_root = root.resolve()
+            candidate = (resolved_root / full_path).resolve()
+            if (
+                candidate == resolved_root or resolved_root in candidate.parents
+            ) and candidate.is_file():
+                return FileResponse(candidate)
         index = root / "index.html"
         if index.is_file():
             return FileResponse(index)
