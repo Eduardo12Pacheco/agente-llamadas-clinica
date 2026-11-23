@@ -92,3 +92,40 @@ jobs:
         run: uv export --frozen --no-emit-project --no-hashes -o audit.txt
       - name: pip-audit
         run: uvx --from pip-audit==2.10.1 pip-audit -r audit.txt --disable-pip --no-deps
+
+  ui-e2e:
+    name: UI end-to-end
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: "12.21.0"
+          run_install: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.9"
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - name: Install Python dependencies
+        run: uv sync --locked
+      - name: Install UI dependencies
+        run: pnpm --dir ui install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm --dir ui exec playwright install --with-deps chromium
+      - name: Build UI
+        run: pnpm --dir ui build
+      - name: Playwright e2e
+        run: pnpm --dir ui e2e
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: playwright-report
+          path: ui/playwright-report
+          retention-days: 7
