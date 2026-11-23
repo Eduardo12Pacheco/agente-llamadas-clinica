@@ -188,42 +188,46 @@ def test_property_find_slots_never_collides_and_every_slot_is_bookable(tools) ->
     with engine.connect() as connection:
         connection.exec_driver_sql("PRAGMA wal_checkpoint(TRUNCATE)")
 
+    generated = 0
+
     @settings(max_examples=200, deadline=None)
     @given(
         service=st.sampled_from(sorted(SERVICES)),
         day=st.dates(min_value=date(2026, 11, 15), max_value=date(2026, 12, 31)),
     )
     def inner(service: str, day: date) -> None:
+        nonlocal generated
+        generated += 1
         slots = bundle.scheduling.find_slots(service=service, date_from=day, date_to=day)
         if not slots:
             return
         all_appointments = bundle.appointments.list_range(
             datetime(2026, 11, 1, tzinfo=TZ), datetime(2027, 1, 1, tzinfo=TZ)
         )
+        patient_id = _patient_for(service)
         for slot in slots:
             for appointment in all_appointments:
                 if appointment.practitioner_id != slot.practitioner_id:
                     continue
                 assert not (slot.start < appointment.end_at and appointment.start_at < slot.end)
-        patient_id = _patient_for(service)
-        target = Path(tempfile.mkdtemp(prefix="t7-property-"))
-        try:
-            shutil.copy2(home / "clinic.db", target / "clinic.db")
-            copy_engine = make_engine(target)
-            copy_bundle = build_services(copy_engine, clock, app_settings)
-            slot = slots[0]
-            created = copy_bundle.booking.book(
-                patient_id=patient_id,
-                service_code=slot.service_code,
-                branch=slot.branch,
-                practitioner_id=slot.practitioner_id,
-                start_at=slot.start,
-            )
-            assert created.patient_id == patient_id
-        finally:
-            shutil.rmtree(target, ignore_errors=True)
+            target = Path(tempfile.mkdtemp(prefix="t7-property-"))
+            try:
+                shutil.copy2(home / "clinic.db", target / "clinic.db")
+                copy_engine = make_engine(target)
+                copy_bundle = build_services(copy_engine, clock, app_settings)
+                created = copy_bundle.booking.book(
+                    patient_id=patient_id,
+                    service_code=slot.service_code,
+                    branch=slot.branch,
+                    practitioner_id=slot.practitioner_id,
+                    start_at=slot.start,
+                )
+                assert created.patient_id == patient_id
+            finally:
+                shutil.rmtree(target, ignore_errors=True)
 
     inner()
+    assert generated >= 200
 
 
 def _gate_call(name: str, args) -> GateCall:
