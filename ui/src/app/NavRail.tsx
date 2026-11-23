@@ -14,6 +14,8 @@ import {
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { Button } from "../components/Button";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../lib/api";
 import { t, type MessageKey } from "../i18n/t";
 
 interface NavItem {
@@ -48,6 +50,13 @@ function readExpanded(): boolean {
 
 export function NavRail() {
   const [expanded, setExpanded] = useState(readExpanded);
+  const approvals = useQuery({
+    queryKey: ["approvals", "pending"],
+    queryFn: () => api.approvals(),
+    retry: false,
+    staleTime: 15_000,
+  });
+  const pendingApprovals = approvals.data?.length ?? 0;
 
   const toggle = () => {
     const next = !expanded;
@@ -82,6 +91,14 @@ export function NavRail() {
             <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
             {expanded ? <span className="truncate">{t(entry.labelKey)}</span> : null}
             {!expanded ? <span className="sr-only">{t(entry.labelKey)}</span> : null}
+            {entry.to === "/aprobaciones" && pendingApprovals > 0 ? (
+              <span
+                aria-label={t("approvals.pendingBadge", { count: pendingApprovals })}
+                className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-warning-soft px-1 type-caption text-warning-fg"
+              >
+                {pendingApprovals}
+              </span>
+            ) : null}
           </>
         )}
       </NavLink>
