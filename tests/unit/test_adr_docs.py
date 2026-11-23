@@ -13,18 +13,15 @@ REQUIRED_HEADINGS = (
     "## Alternatives considered",
 )
 
-ADR_FILES = (
-    "0000-template.md",
-    "0001-langgraph-over-plain-chains.md",
-    "0002-policy-as-code-and-custom-tool-executor.md",
-    "0003-packaging-strategy.md",
-)
 
-
-def test_every_adr_exists_and_has_the_required_headings() -> None:
-    for filename in ADR_FILES:
-        path = ADR_DIR / filename
-        assert path.is_file(), f"missing ADR {filename}"
+def test_every_delivery_adr_exists_and_has_the_required_headings() -> None:
+    adrs = sorted(
+        path
+        for path in ADR_DIR.glob("0*.md")
+        if path.name[:4].isdigit() and not path.name.startswith("0000-")
+    )
+    assert len(adrs) >= 8, f"expected at least 8 ADRs, found {len(adrs)}"
+    for path in adrs:
         text = path.read_text(encoding="utf-8")
         for heading in REQUIRED_HEADINGS:
-            assert heading in text, f"{filename} is missing {heading!r}"
+            assert heading in text, f"{path.name} is missing {heading!r}"
