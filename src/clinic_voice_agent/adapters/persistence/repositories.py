@@ -672,6 +672,14 @@ class ApprovalRepository:
         with session_scope(self._engine) as session:
             return [_approval_record(row) for row in session.scalars(statement)]
 
+    def list_all(self, *, status: str | None = None, limit: int = 100) -> list[ApprovalRecord]:
+        statement = select(Approval)
+        if status is not None:
+            statement = statement.where(Approval.status == status)
+        statement = statement.order_by(Approval.expires_at.desc()).limit(limit)
+        with session_scope(self._engine) as session:
+            return [_approval_record(row) for row in session.scalars(statement)]
+
     def decide(
         self,
         approval_id: str,
@@ -763,6 +771,11 @@ class TraceRepository:
 
     def list_for_call(self, call_id: str) -> list[TraceRecord]:
         statement = select(Trace).where(Trace.call_id == call_id).order_by(Trace.started_at)
+        with session_scope(self._engine) as session:
+            return [_trace_record(row) for row in session.scalars(statement)]
+
+    def list_all(self, *, limit: int = 100) -> list[TraceRecord]:
+        statement = select(Trace).order_by(Trace.started_at.desc()).limit(limit)
         with session_scope(self._engine) as session:
             return [_trace_record(row) for row in session.scalars(statement)]
 

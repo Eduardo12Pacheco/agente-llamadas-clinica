@@ -10,6 +10,7 @@ from clinic_voice_agent.application.ports import (
     AttemptRepository,
     AuditLogPort,
     CallRepository,
+    EvalRunRepository,
     PatientRepository,
     TicketRepository,
     TraceRepository,
@@ -35,6 +36,7 @@ class ServiceBundle:
     approvals_repo: ApprovalRepository
     calls_repo: CallRepository
     traces: TraceRepository
+    eval_runs: EvalRunRepository
     attempts: AttemptRepository
     audit: AuditLogPort
     clock: Clock

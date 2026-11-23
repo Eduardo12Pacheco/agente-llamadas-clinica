@@ -173,6 +173,8 @@ class ApprovalRepository(Protocol):
 
     def list_pending(self, *, now: datetime | None = None) -> list[ApprovalRecord]: ...
 
+    def list_all(self, *, status: str | None = None, limit: int = 100) -> list[ApprovalRecord]: ...
+
     def decide(
         self,
         approval_id: str,
@@ -200,6 +202,8 @@ class TraceRepository(Protocol):
     def get(self, trace_id: int) -> TraceRecord | None: ...
 
     def list_for_call(self, call_id: str) -> list[TraceRecord]: ...
+
+    def list_all(self, *, limit: int = 100) -> list[TraceRecord]: ...
 
 
 class UserRepository(Protocol):
