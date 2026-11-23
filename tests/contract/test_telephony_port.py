@@ -7,10 +7,13 @@ tasks append their adapters to ``CALLER_FACTORIES``.
 from __future__ import annotations
 
 import asyncio
+import base64
+import json
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from clinic_voice_agent.adapters.telephony.audiosocket import (
@@ -24,6 +27,8 @@ from clinic_voice_agent.adapters.telephony.scripted_caller import (
     Say,
     ScriptedCaller,
 )
+from clinic_voice_agent.adapters.telephony.twilio_media import TwilioMediaTelephony
+from clinic_voice_agent.domain.audio.mulaw import mulaw_encode
 from clinic_voice_agent.domain.audio.pcm import frame_size_bytes
 from clinic_voice_agent.domain.clock import DEMO_NOW, FakeClock
 from clinic_voice_agent.domain.models import (
@@ -291,6 +296,150 @@ async def test_audio_socket_transfer_is_recorded() -> None:
 
 async def test_audio_socket_inbound_is_an_async_iterator() -> None:
     telephony, _, _ = _audio_socket()
+    await telephony.start()
+    stream: AsyncIterator[object] = telephony.inbound()
+    assert hasattr(stream, "__anext__")
+    await telephony.aclose()
+
+
+# ---------------------------------------------------------------------------
+# Twilio Media Streams adapter: same TelephonyPort contract, driven with
+# schema-based JSON frames instead of a scripted caller (T16, D15).
+# ---------------------------------------------------------------------------
+
+TWILIO_STREAM = "MZ1234567890abcdef"
+
+
+class _TwilioSocket:
+    def __init__(self, messages: list[dict[str, object]]) -> None:
+        self._messages = list(messages)
+        self.sent: list[dict[str, object]] = []
+        self.closed = False
+
+    async def receive(self) -> dict[str, object]:
+        if not self._messages:
+            return {"type": "websocket.disconnect"}
+        return {"text": json.dumps(self._messages.pop(0))}
+
+    async def send_text(self, data: str) -> None:
+        self.sent.append(json.loads(data))
+
+    async def close(self) -> None:
+        self.closed = True
+
+
+def _twilio_start() -> dict[str, object]:
+    return {
+        "event": "start",
+        "sequenceNumber": "1",
+        "streamSid": TWILIO_STREAM,
+        "start": {
+            "accountSid": "AC000",
+            "streamSid": TWILIO_STREAM,
+            "callSid": "CA1234567890abcdef",
+            "tracks": ["inbound"],
+            "mediaFormat": {"encoding": "audio/x-mulaw", "sampleRate": 8000, "channels": 1},
+        },
+    }
+
+
+def _twilio_media(pcm: bytes) -> dict[str, object]:
+    payload = base64.b64encode(mulaw_encode(np.frombuffer(pcm, dtype=np.int16))).decode("ascii")
+    return {
+        "event": "media",
+        "sequenceNumber": "2",
+        "streamSid": TWILIO_STREAM,
+        "media": {"track": "inbound", "chunk": "1", "payload": payload},
+    }
+
+
+def _twilio(messages: list[dict[str, object]]) -> TwilioMediaTelephony:
+    return TwilioMediaTelephony(
+        _TwilioSocket(messages), clock=FakeClock(DEMO_NOW), call_id=SIP_UUID
+    )
+
+
+async def test_twilio_start_returns_media_stream_call_info() -> None:
+    telephony = _twilio([_twilio_start()])
+    info = await telephony.start()
+    assert info.call_id == SIP_UUID
+    assert info.channel is ChannelKind.TWILIO
+    assert telephony.wire_sample_rate == 8000
+    assert telephony.supports_dtmf is True
+    await telephony.aclose()
+
+
+async def test_twilio_inbound_frames_are_exactly_twenty_ms() -> None:
+    pcm = b"\x01\x00" * 640  # 80 ms at 8 kHz in 20 ms frames
+    telephony = _twilio(
+        [
+            _twilio_start(),
+            _twilio_media(pcm[:320]),
+            _twilio_media(pcm[320:]),
+            {"event": "stop", "streamSid": TWILIO_STREAM},
+        ]
+    )
+    await telephony.start()
+    events = [event async for event in telephony.inbound()]
+    frames = [event for event in events if isinstance(event, AudioIn)]
+    assert len(frames) == 4
+    assert all(len(item.pcm16) == frame_size_bytes(8000, 20) for item in frames)
+    assert isinstance(events[-1], HangupIn)
+
+
+async def test_twilio_inbound_dtmf_and_remote_hangup() -> None:
+    telephony = _twilio(
+        [
+            _twilio_start(),
+            {"event": "dtmf", "streamSid": TWILIO_STREAM, "dtmf": {"digit": "2"}},
+            {"event": "stop", "streamSid": TWILIO_STREAM},
+        ]
+    )
+    await telephony.start()
+    events = [event async for event in telephony.inbound()]
+    assert [event.digit for event in events if isinstance(event, DtmfIn)] == ["2"]
+    assert isinstance(events[-1], HangupIn)
+
+
+async def test_twilio_send_audio_validates_the_frame_size() -> None:
+    telephony = _twilio([_twilio_start()])
+    await telephony.start()
+    with pytest.raises(ValueError, match="frame"):
+        await telephony.send_audio(b"\x00" * 640)
+    await telephony.send_audio(b"\x00" * 320)
+    assert len(telephony.sent_frames) == 1
+    await telephony.aclose()
+
+
+async def test_twilio_clear_playback_and_aclose_are_idempotent() -> None:
+    telephony = _twilio([_twilio_start()])
+    await telephony.start()
+    await telephony.clear_playback()
+    await telephony.clear_playback()
+    assert telephony.cleared == 2
+    await telephony.aclose()
+    await telephony.aclose()
+
+
+async def test_twilio_hangup_terminates_inbound() -> None:
+    telephony = _twilio([_twilio_start()])
+    await telephony.start()
+    await telephony.hangup("operator_hangup")
+    events = [event async for event in telephony.inbound()]
+    assert isinstance(events[-1], HangupIn)
+    assert events[-1].reason == "operator_hangup"
+    await telephony.aclose()
+
+
+async def test_twilio_transfer_is_not_supported() -> None:
+    telephony = _twilio([_twilio_start()])
+    await telephony.start()
+    assert await telephony.transfer("300") is False
+    await telephony.aclose()
+
+
+async def test_twilio_inbound_is_an_async_iterator() -> None:
+    telephony = _twilio([_twilio_start()])
     await telephony.start()
     stream: AsyncIterator[object] = telephony.inbound()
     assert hasattr(stream, "__anext__")
