@@ -1,9 +1,14 @@
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { Skeleton } from "../components/States";
 import { Login } from "../features/auth/Login";
-import { SimulatorPage } from "../features/simulator/SimulatorPage";
+import { AgendaPage } from "../features/agenda/AgendaPage";
+import { ApprovalsPage } from "../features/approvals/ApprovalsPage";
+import { AuditPage } from "../features/audit/AuditPage";
 import { CallsPage } from "../features/calls/CallsPage";
-import { PlaceholderPage } from "../features/common/PlaceholderPage";
+import { EvaluationPage } from "../features/evaluation/EvaluationPage";
+import { SettingsPage } from "../features/settings/SettingsPage";
+import { SimulatorPage } from "../features/simulator/SimulatorPage";
+import { TracesPage } from "../features/traces/TracesPage";
 import { useAuth } from "../lib/auth";
 import { Shell } from "./Shell";
 
@@ -32,12 +37,12 @@ export function AppRoutes() {
           <Route path="/llamadas" element={<CallsPage />} />
           <Route path="/llamadas/:id" element={<CallsPage />} />
           <Route path="/simulador" element={<SimulatorPage />} />
-          <Route path="/aprobaciones" element={<PlaceholderPage />} />
-          <Route path="/agenda" element={<PlaceholderPage />} />
-          <Route path="/auditoria" element={<PlaceholderPage />} />
-          <Route path="/trazas" element={<PlaceholderPage />} />
-          <Route path="/evaluacion" element={<PlaceholderPage />} />
-          <Route path="/ajustes" element={<PlaceholderPage />} />
+          <Route path="/aprobaciones" element={<ApprovalsPage />} />
+          <Route path="/agenda" element={<AgendaPage />} />
+          <Route path="/auditoria" element={<AuditPage />} />
+          <Route path="/trazas" element={<TracesPage />} />
+          <Route path="/evaluacion" element={<EvaluationPage />} />
+          <Route path="/ajustes" element={<SettingsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/llamadas" replace />} />
