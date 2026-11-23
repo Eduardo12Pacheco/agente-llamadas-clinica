@@ -20,3 +20,16 @@ forbidden_modules =
     typer
     yaml
     structlog
+    sqlalchemy
+    alembic
+    argon2
+
+[importlinter:contract:application-frameworks]
+name: Application layer: no persistence frameworks
+type = forbidden
+source_modules =
+    clinic_voice_agent.application
+forbidden_modules =
+    sqlalchemy
+    alembic
+    argon2

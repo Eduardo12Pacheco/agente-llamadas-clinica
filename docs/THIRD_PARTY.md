@@ -19,3 +19,12 @@ separados).
 | structlog | 26.1.0 | https://pypi.org/project/structlog/ | Apache-2.0 OR MIT | |
 | PyYAML | 6.0.4 | https://pypi.org/project/PyYAML/ | MIT | |
 | tzdata | 2026.6 | https://pypi.org/project/tzdata/ | Apache-2.0 | |
+| SQLAlchemy | 2.0.58 | https://pypi.org/project/SQLAlchemy/ | MIT | |
+| Alembic | 1.20.1 | https://pypi.org/project/alembic/ | MIT | |
+| argon2-cffi | 25.1.0 | https://pypi.org/project/argon2-cffi/ | MIT | |
+| Mako | 1.4.3 | https://pypi.org/project/Mako/ | MIT | |
+| MarkupSafe | 3.0.4 | https://pypi.org/project/MarkupSafe/ | BSD-3-Clause | |
+| greenlet | 3.5.6 | https://pypi.org/project/greenlet/ | MIT | |
+| cffi | 2.1.1 | https://pypi.org/project/cffi/ | MIT | |
+| pycparser | 3.12 | https://pypi.org/project/pycparser/ | BSD-3-Clause | |
+| argon2-cffi-bindings | 26.2.0 | https://pypi.org/project/argon2-cffi-bindings/ | MIT | |

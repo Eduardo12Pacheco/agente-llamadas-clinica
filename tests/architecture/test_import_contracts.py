@@ -11,12 +11,13 @@ PACKAGE_ROOT = REPO_ROOT / "src" / "clinic_voice_agent"
 
 def test_importlinter_declares_layers_and_forbidden_contracts() -> None:
     config = (REPO_ROOT / ".importlinter").read_text(encoding="utf-8")
-    assert config.count("[importlinter:contract:") == 2
+    assert config.count("[importlinter:contract:") == 3
     assert "type = layers" in config
     assert "type = forbidden" in config
     assert "clinic_voice_agent.adapters" in config
     assert "clinic_voice_agent.application" in config
     assert "clinic_voice_agent.domain" in config
+    assert "[importlinter:contract:application-frameworks]" in config
 
 
 def test_domain_does_not_import_outer_layers() -> None:
