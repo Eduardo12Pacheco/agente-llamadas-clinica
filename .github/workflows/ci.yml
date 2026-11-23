@@ -16,6 +16,7 @@ concurrency:
 
 env:
   PYTHON_VERSION: "3.12"
+  CLINIC_ADMIN_PASSWORD: test-only
 
 jobs:
   lint:
@@ -92,6 +93,17 @@ jobs:
         run: uv export --frozen --no-emit-project --no-hashes -o audit.txt
       - name: pip-audit
         run: uvx --from pip-audit==2.10.1 pip-audit -r audit.txt --disable-pip --no-deps
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: "12.21.0"
+          run_install: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+      - name: npm production audit
+        run: pnpm --dir ui audit --prod
 
   eval:
     name: Text evaluation suite
@@ -131,7 +143,7 @@ jobs:
       - name: Start the Piper sidecar
         run: |
           uv run clinic-voice tts serve > /tmp/piper.log 2>&1 &
-          for attempt in $(seq 1 60); do
+          for _ in $(seq 1 60); do
             if curl -sf http://127.0.0.1:22030/info > /dev/null; then
               exit 0
             fi
@@ -145,6 +157,30 @@ jobs:
         if: always()
         run: fuser -k 22030/tcp || true
 
+  ui:
+    name: UI lint, types, unit tests and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: "12.21.0"
+          run_install: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+      - name: Install UI dependencies
+        run: pnpm --dir ui install --frozen-lockfile
+      - name: Lint
+        run: pnpm --dir ui lint
+      - name: Typecheck
+        run: pnpm --dir ui typecheck
+      - name: Unit tests
+        run: pnpm --dir ui test --run
+      - name: Build
+        run: pnpm --dir ui build
 
   ui-e2e:
     name: UI end-to-end
@@ -182,3 +218,174 @@ jobs:
           name: playwright-report
           path: ui/playwright-report
           retention-days: 7
+
+  docker:
+    name: Docker compose bundle (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: "12.21.0"
+          run_install: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.9"
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Install UI dependencies and build
+        run: |
+          pnpm --dir ui install --frozen-lockfile
+          pnpm --dir ui build
+      - name: Build the wheel used by the app image
+        run: uv build
+      - name: Validate every compose profile
+        run: docker compose --profile app --profile ollama --profile sip config -q
+      - name: Compose and Asterisk integration tests
+        run: CLINIC_RUN_DOCKER_TESTS=1 uv run pytest -m docker -q
+      - name: Remove the project containers
+        if: always()
+        run: docker compose -p agente-llamadas-clinica down -v --remove-orphans || true
+
+  bundle:
+    name: PyInstaller bundle (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: "12.21.0"
+          run_install: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.9"
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Install UI dependencies and build
+        run: |
+          pnpm --dir ui install --frozen-lockfile
+          pnpm --dir ui build
+      - name: Build the onedir bundle
+        run: uv run pyinstaller packaging/clinic_voice.spec --noconfirm
+      - name: Smoke-test the bundle (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: bash packaging/smoke.sh dist/clinic-voice
+      - name: Smoke-test the bundle (Windows)
+        if: runner.os == 'Windows'
+        run: pwsh -NoProfile -File packaging/smoke.ps1 -BundleDir dist/clinic-voice
+      - name: Package the bundle (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          VERSION="$(uv run python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")"
+          tar -C dist -czf "dist/clinic-voice-${VERSION}-linux-x64.tar.gz" clinic-voice
+      - name: Package the bundle (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          VERSION="$(uv run python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")"
+          tar -C dist -czf "dist/clinic-voice-${VERSION}-macos-arm64.tar.gz" clinic-voice
+      - name: Package the bundle (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = uv run python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])"
+          Compress-Archive -Path dist/clinic-voice -DestinationPath "dist/clinic-voice-$version-windows-x64.zip"
+      - name: Upload the bundle
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: bundle-${{ matrix.os }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          retention-days: 7
+
+  installer-smoke:
+    name: Installer smoke (${{ matrix.os }})
+    needs: bundle
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.9"
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: bundle-${{ matrix.os }}
+          path: release
+      - name: Build SHA256SUMS
+        shell: bash
+        run: |
+          cd release
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum ./*.tar.gz ./*.zip 2>/dev/null > SHA256SUMS || true
+          else
+            shasum -a 256 ./*.tar.gz ./*.zip 2>/dev/null > SHA256SUMS || true
+          fi
+          test -s SHA256SUMS
+      - name: Install and uninstall (Linux/macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          python scripts/serve_release_dir.py release > server-port.txt 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 60); do
+            test -s server-port.txt && break
+            sleep 0.5
+          done
+          PORT="$(cat server-port.txt)"
+          VERSION="$(uv run python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")"
+          export CLINIC_INSTALL_DIR="$RUNNER_TEMP/install"
+          export CLINIC_BIN_DIR="$RUNNER_TEMP/bin"
+          bash install.sh --version "$VERSION" --base-url "http://127.0.0.1:${PORT}"
+          bash install.sh --version "$VERSION" --base-url "http://127.0.0.1:${PORT}" | grep "ya instalado"
+          "$CLINIC_BIN_DIR/clinic-voice" version
+          bash install.sh --version "$VERSION" --check
+          bash install.sh --uninstall
+      - name: Install and uninstall (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $server = Start-Process -FilePath python -ArgumentList @("scripts/serve_release_dir.py", "release") -RedirectStandardOutput "server-port.txt" -PassThru -NoNewWindow
+          try {
+            for ($i = 0; $i -lt 60; $i++) {
+              if ((Test-Path "server-port.txt") -and (Get-Item "server-port.txt").Length -gt 0) { break }
+              Start-Sleep -Milliseconds 500
+            }
+            $port = (Get-Content "server-port.txt" -Raw).Trim()
+            $version = uv run python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])"
+            $env:CLINIC_INSTALL_DIR = Join-Path $env:RUNNER_TEMP "install"
+            $env:CLINIC_BIN_DIR = Join-Path $env:RUNNER_TEMP "bin"
+            & pwsh -NoProfile -File install.ps1 -Version $version -BaseUrl "http://127.0.0.1:$port"
+            & pwsh -NoProfile -File install.ps1 -Version $version -BaseUrl "http://127.0.0.1:$port"
+            & (Join-Path $env:CLINIC_BIN_DIR "clinic-voice.cmd") version
+            & pwsh -NoProfile -File install.ps1 -Version $version -Check
+            & pwsh -NoProfile -File install.ps1 -Uninstall
+          } finally {
+            Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+          }
