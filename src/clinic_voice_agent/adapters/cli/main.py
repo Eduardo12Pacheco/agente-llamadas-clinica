@@ -15,6 +15,7 @@ from clinic_voice_agent.adapters.cli.admin import (
 )
 from clinic_voice_agent.adapters.cli.chat import run_chat
 from clinic_voice_agent.adapters.cli.doctor import doctor_command
+from clinic_voice_agent.adapters.cli.sip import sip_config_command, sip_status_command
 from clinic_voice_agent.adapters.cli.tts import (
     tts_install_command,
     tts_say_command,
@@ -45,7 +46,7 @@ privacy_app = typer.Typer(help="Derechos LOPDP.", no_args_is_help=True)
 stt_app = typer.Typer(help="Reconocimiento de voz (faster-whisper).", no_args_is_help=True)
 tts_app = typer.Typer(help="Síntesis de voz con Piper aislado.", no_args_is_help=True)
 voice_app = typer.Typer(help="Modelos Whisper y voces Piper verificadas.", no_args_is_help=True)
-sip_app = typer.Typer(help="Telefonía SIP (llega en T15).", no_args_is_help=True)
+sip_app = typer.Typer(help="SIP telephony (Asterisk AudioSocket).", no_args_is_help=True)
 recordings_app = typer.Typer(help="Grabaciones (llega en T16).", no_args_is_help=True)
 ui_app = typer.Typer(help="Interfaz web (llega en T17).", no_args_is_help=True)
 
@@ -345,17 +346,17 @@ def voice_download(
 
 @sip_app.command("config")
 def sip_config(
+    ip: str | None = typer.Option(None, "--ip", help="Override the detected LAN address."),
     write_env: bool = typer.Option(False, "--write-env", help="Write sip.env with secrets."),
 ) -> None:
-    """Generate SIP parameters and secrets (arrives in T15)."""
-    del write_env
-    _not_available("sip config")
+    """Print the softphone parameters; ``--write-env`` stores the secrets."""
+    raise typer.Exit(sip_config_command(ip=ip, write_env=write_env))
 
 
 @sip_app.command("status")
 def sip_status() -> None:
-    """Show AudioSocket, AMI and endpoint status (arrives in T15)."""
-    _not_available("sip status")
+    """Show AudioSocket, AMI and endpoint status."""
+    raise typer.Exit(sip_status_command())
 
 
 @ui_app.command("build")

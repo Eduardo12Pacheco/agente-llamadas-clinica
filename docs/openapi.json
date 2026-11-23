@@ -2670,7 +2670,7 @@
     },
     "/api/v1/sip/status": {
       "get": {
-        "description": "Report the listener and endpoints; the real probes arrive with T15.",
+        "description": "Report the listener and the configured softphone endpoints.",
         "operationId": "sip_status_api_v1_sip_status_get",
         "responses": {
           "200": {

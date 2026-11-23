@@ -73,6 +73,8 @@ def build_harness(
     tmp_path: Path,
     *,
     llm_steps: list[dict[str, Any]] | None = None,
+    sip_enabled: bool = False,
+    audiosocket_port: int = 22040,
 ) -> ApiHarness:
     """Build an isolated API instance with seeded data and known operators."""
     home = tmp_path / "clinic-home"
@@ -89,6 +91,9 @@ def build_harness(
         session_ttl_h=12,
         login_max_attempts=5,
         login_window_s=300,
+        sip_enabled=sip_enabled,
+        audiosocket_host="127.0.0.1",
+        audiosocket_port=audiosocket_port,
     )
     upgrade_to_head(home)
     engine = make_engine(home)

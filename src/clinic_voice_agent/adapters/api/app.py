@@ -9,6 +9,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
+import structlog
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -43,6 +44,11 @@ from clinic_voice_agent.adapters.persistence.repositories import (
 )
 from clinic_voice_agent.adapters.persistence.secrets import FileSecretStore
 from clinic_voice_agent.adapters.persistence.settings_store import SqliteSettingsStore
+from clinic_voice_agent.adapters.telephony.ami import AmiClient
+from clinic_voice_agent.adapters.telephony.audiosocket import (
+    AudioSocketServer,
+    AudioSocketTelephony,
+)
 from clinic_voice_agent.application.agent import AgentPorts, ClinicVoiceAgent
 from clinic_voice_agent.application.event_bus import InMemoryEventBus
 from clinic_voice_agent.application.services import ServiceBundle
@@ -54,6 +60,8 @@ from clinic_voice_agent.bootstrap import (
 )
 from clinic_voice_agent.config import Settings
 from clinic_voice_agent.domain.clock import DEMO_NOW, Clock, OffsetClock, SystemClock
+
+logger = structlog.get_logger(__name__)
 
 API_PREFIX = "/api/v1"
 SECURITY_HEADERS = {
@@ -156,12 +164,17 @@ def create_app(
         del app
         await state.agent.start()
         approval_task = asyncio.create_task(_expire_approvals(state), name="approvals-expiry")
+        if state.settings.sip_enabled:
+            await _start_audiosocket(state)
         try:
             yield
         finally:
             approval_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await approval_task
+            if state.audiosocket is not None:
+                await state.audiosocket.aclose()
+                state.audiosocket = None
             for task in list(state.background):
                 task.cancel()
             if state.background:
@@ -229,6 +242,49 @@ def _mount_spa(app: FastAPI) -> None:
         if index.is_file():
             return FileResponse(index)
         return HTMLResponse(SPA_MISSING)
+
+
+async def _start_audiosocket(state: AppState) -> None:
+    """Start the Asterisk AudioSocket listener when SIP is enabled (T15)."""
+    from clinic_voice_agent.adapters.api.voice import build_session_components  # noqa: PLC0415
+
+    secret_store = state.secret_store or FileSecretStore(state.settings.secrets_path)
+    secret = (
+        state.settings.ami_secret.get_secret_value()
+        if state.settings.ami_secret is not None
+        else secret_store.get("ami_secret")
+    )
+    ami = (
+        AmiClient(
+            state.settings.ami_host,
+            state.settings.ami_port,
+            state.settings.ami_user,
+            secret,
+        )
+        if secret
+        else None
+    )
+
+    async def run_sip_call(telephony: AudioSocketTelephony) -> None:
+        components, _degraded = await build_session_components(state)
+        await state.agent.run_call(
+            telephony,
+            stt=components.stt,
+            tts=components.tts,
+            vad=components.vad,
+        )
+
+    server = AudioSocketServer(
+        state.settings,
+        run_sip_call,
+        audit=state.services.audit,
+        clock=state.clock,
+        ami=ami,
+    )
+    port = await server.start()
+    state.audiosocket = server
+    state.ami = ami
+    logger.info("sip.listener.ready", port=port)
 
 
 async def _expire_approvals(state: AppState) -> None:

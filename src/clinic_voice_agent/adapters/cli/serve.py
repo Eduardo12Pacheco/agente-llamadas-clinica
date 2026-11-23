@@ -166,8 +166,8 @@ def serve_command(
             typer.echo("serve: demo dataset ready")
     else:
         _ensure_admin(settings)
-    if sip:
-        typer.echo("serve: --sip is wired in T15; starting without the AudioSocket listener")
+    if sip and not settings.sip_enabled:
+        settings = settings.model_copy(update={"sip_enabled": True})
     sidecar = _maybe_start_tts(settings, manage_tts)
     app = create_app(settings)
     url = f"http://{host}:{port}"

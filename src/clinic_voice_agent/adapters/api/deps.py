@@ -46,6 +46,8 @@ class AppState:
     demo: bool = False
     started_at: datetime | None = None
     background: set[Any] = field(default_factory=set)
+    audiosocket: Any = None
+    ami: Any = None
 
     def check_db(self) -> bool:
         """Run one trivial query to prove the database is reachable."""
