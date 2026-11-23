@@ -81,3 +81,12 @@ def test_upsample2_stream_empty_chunk_keeps_previous() -> None:
     out, previous = upsample2_stream(np.array([], dtype=np.float32), 0.75)
     assert out.size == 0
     assert previous == 0.75
+
+
+def test_resample_rejects_invalid_rates_and_ratios() -> None:
+    with pytest.raises(ValueError, match="positive"):
+        resample_poly(np.zeros(4, dtype=np.float32), 0, 1)
+    with pytest.raises(ValueError, match="sample rates"):
+        resample_pcm16(b"", 0, 16000)
+    pcm = b"\x00\x01" * 10
+    assert resample_pcm16(pcm, 16000, 16000) is pcm

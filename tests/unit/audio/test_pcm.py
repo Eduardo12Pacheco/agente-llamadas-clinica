@@ -85,3 +85,17 @@ def test_split_frames_without_padding_drops_the_tail() -> None:
 
 def test_split_frames_of_empty_input_is_empty() -> None:
     assert split_frames(b"", 640) == []
+
+
+def test_frame_and_split_helpers_reject_invalid_sizes() -> None:
+    with pytest.raises(ValueError, match="sample_rate"):
+        frame_size_bytes(0)
+    with pytest.raises(ValueError, match="ms"):
+        frame_size_bytes(16000, 0)
+    with pytest.raises(ValueError, match="positive even"):
+        split_frames(b"", 0)
+
+
+def test_split_frames_of_an_exact_multiple_has_no_padding() -> None:
+    frames = split_frames(b"abcd", 2, pad=True)
+    assert frames == [b"ab", b"cd"]

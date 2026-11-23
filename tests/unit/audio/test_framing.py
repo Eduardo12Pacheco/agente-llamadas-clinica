@@ -47,3 +47,7 @@ def test_assembler_rejects_invalid_frame_sizes() -> None:
         FrameAssembler(0)
     with pytest.raises(ValueError, match="positive even"):
         FrameAssembler(3)
+
+
+def test_assembler_exposes_its_frame_size() -> None:
+    assert FrameAssembler(640).frame_bytes == 640
