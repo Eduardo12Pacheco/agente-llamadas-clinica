@@ -132,6 +132,8 @@ class AgentReply:
     owner: str = "bot"
     ended: bool = False
     pending_approval: Mapping[str, Any] | None = None
+    llm_first_token_ms: int | None = None
+    llm_total_ms: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,15 +171,25 @@ class _CallContext:
     next_turn: int = 0
     tools_used: list[str] = field(default_factory=list)
     identity_status: str = "anonymous"
+    last_reply: AgentReply | None = None
+    pending_interrupted: dict[str, Any] | None = None
+    followups: asyncio.Queue[AgentChunk] = field(default_factory=asyncio.Queue)
 
 
 class _EventCollector:
     """Small in-process EventBus that also returns the events to the caller."""
 
-    def __init__(self, call_id: str, clock: Clock, mirror: EventBus | None = None) -> None:
+    def __init__(
+        self,
+        call_id: str,
+        clock: Clock,
+        mirror: EventBus | None = None,
+        observers: Sequence[Callable[[CallEvent], None]] = (),
+    ) -> None:
         self._call_id = call_id
         self._clock = clock
         self._mirror = mirror
+        self._observers = tuple(observers)
         self.events: list[CallEvent] = []
 
     def emit(self, type: str, call_id: str | None, data: Mapping[str, Any]) -> int:
@@ -190,6 +202,8 @@ class _EventCollector:
         self.events.append(event)
         if self._mirror is not None:
             self._mirror.emit(type, event.call_id, event.data)
+        for observer in self._observers:
+            observer(event)
         return len(self.events)
 
     async def subscribe(
@@ -252,6 +266,7 @@ class ClinicVoiceAgent:
         self._event_bus = event_bus
         self._tools = tuple(tools)
         self._contexts: dict[str, _CallContext] = {}
+        self._observers: dict[str, list[Callable[[CallEvent], None]]] = {}
         self._saver_cm: Any = None
         self._graph: CompiledStateGraph[Any, Any, Any, Any] | None = None
 
@@ -340,6 +355,75 @@ class ClinicVoiceAgent:
             channel=call.channel,
             started_at=call.started_at,
         )
+
+    def observe(self, call_id: str, callback: Callable[[CallEvent], None]) -> Callable[[], None]:
+        """Subscribe to this call's typed events; returns an unsubscribe callable."""
+        listeners = self._observers.setdefault(call_id, [])
+        listeners.append(callback)
+
+        def unsubscribe() -> None:
+            current = self._observers.get(call_id, [])
+            if callback in current:
+                current.remove(callback)
+            if not current:
+                self._observers.pop(call_id, None)
+
+        return unsubscribe
+
+    def attach(self, call_id: str) -> asyncio.Queue[AgentChunk]:
+        """Return the per-call queue of follow-up sentences (approvals)."""
+        return self._require_call(call_id).followups
+
+    def detach(self, call_id: str) -> None:
+        """Drop per-call observers and follow-up consumers."""
+        self._observers.pop(call_id, None)
+
+    def last_reply(self, call_id: str) -> AgentReply | None:
+        """Return the last completed turn result (voice session bookkeeping)."""
+        context = self._contexts.get(call_id)
+        return None if context is None else context.last_reply
+
+    def note_interrupted(self, call_id: str, spoken_prefix: str) -> None:
+        """Tell the next graph turn that the caller interrupted the previous reply."""
+        context = self._require_call(call_id)
+        context.pending_interrupted = {"spoken_prefix": spoken_prefix}
+
+    def publish_event(self, type: str, call_id: str, data: Mapping[str, Any]) -> None:
+        """Emit a typed event to observers and the optional realtime bus."""
+        event = CallEvent(type=type, call_id=call_id, data=dict(data), at=self._clock.now())
+        for callback in tuple(self._observers.get(call_id, ())):
+            callback(event)
+        if self._event_bus is not None:
+            self._event_bus.emit(type, call_id, event.data)
+
+    def audit_event(self, event: str, *, call_id: str, payload: Mapping[str, Any]) -> None:
+        """Append a voice-pipeline audit event (redaction happens in the log)."""
+        self._services.audit.append(
+            event=event, actor="voice-session", call_id=call_id, payload=dict(payload)
+        )
+
+    def record_turn_latency(self, call_id: str, latency: Mapping[str, int]) -> None:
+        """Store the D12 latency fields on the last agent turn of the call."""
+        agent_idx: int | None = None
+        for turn in self._services.calls_repo.list_turns(call_id):
+            if turn.role == "agent":
+                agent_idx = turn.idx
+        if agent_idx is None:
+            return
+        stored = {
+            key: int(value)
+            for key, value in latency.items()
+            if key
+            in {
+                "endpoint_ms",
+                "stt_ms",
+                "llm_first_token_ms",
+                "llm_total_ms",
+                "tts_first_chunk_ms",
+                "first_audio_ms",
+            }
+        }
+        self._services.calls.update_turn_latency(call_id, idx=agent_idx, values=stored)
 
     async def respond(
         self,
@@ -507,6 +591,60 @@ class ClinicVoiceAgent:
 
         return _run_sync(run())
 
+    async def run_call(
+        self,
+        telephony: Any,
+        *,
+        stt: Any = None,
+        tts: Any = None,
+        vad: Any = None,
+        on_event: Callable[[CallEvent], None] | None = None,
+    ) -> Any:
+        """Run a complete voice call over a telephony channel (S4, T13)."""
+        import importlib  # noqa: PLC0415 - avoids an adapters import at module load
+
+        await self.start()
+        if stt is None or tts is None or vad is None:
+            bootstrap = importlib.import_module("clinic_voice_agent.bootstrap")
+            components = bootstrap.build_voice_components(self.settings, stt=stt, tts=tts, vad=vad)
+            stt = components.stt
+            tts = components.tts
+            vad = components.vad
+        session_module = importlib.import_module("clinic_voice_agent.application.voice.session")
+        deps = session_module.CallDependencies(
+            agent=self,
+            stt=stt,
+            tts=tts,
+            vad=vad,
+            clock=self._clock,
+            settings=self.settings,
+        )
+        session = session_module.CallSession(deps, telephony, on_event=on_event)
+        return await session.run()
+
+    async def expire_approval(self, approval_id: str) -> ApprovalOutcome:
+        """Expire one approval and resume the waiting call through the timeout path."""
+        record = self._services.approvals_repo.get(approval_id)
+        if record is None:
+            raise ApprovalNotFound(approval_id)
+        now = self._clock.now()
+        if record.status == "pending":
+            self._services.approvals_repo.mark_expired(approval_id, at=now)
+        if record.call_id not in self._contexts:
+            return ApprovalOutcome(
+                approval_id=approval_id,
+                status="expired",
+                spoken_text="",
+                resumed=False,
+            )
+        return await self._resume_approval(
+            record.call_id,
+            approval_id,
+            "expired",
+            actor="system",
+            reason="approval_expired",
+        )
+
     async def end_call(self, call_id: str, reason: str = "hangup") -> CallSummary:
         """Persist the summary, close the call and release its context."""
         context = self._contexts.get(call_id)
@@ -629,8 +767,10 @@ class ClinicVoiceAgent:
         turn: TurnInput,
     ) -> dict[str, Any]:
         previous = await self._snapshot_values(context.call_id) if self._graph else {}
+        interrupted = context.pending_interrupted
+        context.pending_interrupted = None
         if not previous:
-            return dict(
+            state = dict(
                 initial_state(
                     call_id=context.call_id,
                     channel=context.channel,
@@ -639,7 +779,10 @@ class ClinicVoiceAgent:
                     turn_index=0,
                 )
             )
-        return {
+            if interrupted is not None:
+                state["interrupted"] = interrupted
+            return state
+        payload: dict[str, Any] = {
             "messages": [HumanMessage(content=turn.text)],
             "call_id": context.call_id,
             "turn_index": int(previous.get("turn_index", 0) or 0) + 1,
@@ -648,6 +791,9 @@ class ClinicVoiceAgent:
             "turn_confidence": turn.confidence,
             "ended": False,
         }
+        if interrupted is not None:
+            payload["interrupted"] = interrupted
+        return payload
 
     async def _run_turn(
         self,
@@ -664,7 +810,9 @@ class ClinicVoiceAgent:
         self._persist_turn(context, turn, values)
         self._remember_tools(context, values)
         self._update_call_row(context, values)
-        return await self._reply_from_values(context, values, collector, interrupt_payload)
+        reply = await self._reply_from_values(context, values, collector, interrupt_payload)
+        context.last_reply = reply
+        return reply
 
     async def _execute(
         self,
@@ -676,7 +824,12 @@ class ClinicVoiceAgent:
         if self._graph is None:
             raise RuntimeError("agent graph is not started")
         trace = TraceRecorder(context.call_id, model=self._chat_model.describe().model)
-        collector = _EventCollector(context.call_id, self._clock, self._event_bus)
+        collector = _EventCollector(
+            context.call_id,
+            self._clock,
+            self._event_bus,
+            observers=tuple(self._observers.get(context.call_id, ())),
+        )
         runtime = self._runtime(context, trace, collector, sink)
         started_at = self._clock.now()
         started_ms = trace.now_ms()
@@ -826,12 +979,15 @@ class ClinicVoiceAgent:
             )
         if not text and owner != "human":
             text = SAFE_FALLBACK
+        first_token_ms, total_ms = _llm_latency(values)
         return AgentReply(
             text=text,
             spoken_text=text,
             events=tuple(collector.events),
             owner=owner,
             ended=bool(values.get("ended", False)),
+            llm_first_token_ms=first_token_ms,
+            llm_total_ms=total_ms,
         )
 
     def _request_approval(self, call_id: str, payload: Mapping[str, Any]) -> Any:
@@ -911,6 +1067,7 @@ class ClinicVoiceAgent:
                 text=text,
             )
             context.next_turn += 1
+            context.followups.put_nowait(AgentChunk(sentence=text, exempt=True, final=True))
         return ApprovalOutcome(
             approval_id=approval_id,
             status=decision,
@@ -919,6 +1076,25 @@ class ClinicVoiceAgent:
             owner=str(values.get("owner", "bot")),
             handoff=bool(values.get("handoff")),
         )
+
+
+def _llm_latency(values: Mapping[str, Any]) -> tuple[int | None, int | None]:
+    """Read the agent node's timing from the checkpointed trace events."""
+    first: int | None = None
+    total: int | None = None
+    for entry in values.get("trace_events", []) or []:
+        if not isinstance(entry, Mapping):
+            continue
+        payload = entry.get("agent")
+        if not isinstance(payload, Mapping):
+            continue
+        raw_first = payload.get("llm_first_token_ms")
+        raw_total = payload.get("llm_total_ms")
+        if raw_first is not None:
+            first = int(float(raw_first))
+        if raw_total is not None:
+            total = int(float(raw_total))
+    return first, total
 
 
 def _run_sync[T](awaitable: Coroutine[Any, Any, T]) -> T:

@@ -53,6 +53,8 @@ class AuditEvent(StrEnum):
     HANDOFF_CREATED = "handoff.created"
     CALL_STARTED = "call.started"
     CALL_ENDED = "call.ended"
+    CALL_BARGE_IN = "call.barge_in"
+    DTMF_IGNORED = "dtmf.ignored"
     CALL_RECORDING_STARTED = "call.recording_started"
     CALL_RECORDING_DECLINED = "call.recording_declined"
     PRIVACY_ERASED = "privacy.erased"

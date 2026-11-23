@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import Mapping
 from datetime import datetime
@@ -54,8 +55,10 @@ async def execute_tools_node(state: VoiceState, runtime: Runtime[CallRuntime]) -
         call_id = str(item.get("id", ""))
         executed += 1
         try:
-            result = await ctx.tool_executor.run(
-                GateCall(name=name, args=args, call_id=call_id), tool_context
+            # Shielded so a barge-in that cancels the turn cannot half-apply a
+            # committed write; the DB transaction is the atomic unit (T13).
+            result = await asyncio.shield(
+                ctx.tool_executor.run(GateCall(name=name, args=args, call_id=call_id), tool_context)
             )
         except ToolExecutionError as error:
             failures += 1

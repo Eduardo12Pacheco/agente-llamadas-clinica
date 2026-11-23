@@ -121,6 +121,10 @@ markers = [
 [tool.coverage.run]
 source = ["clinic_voice_agent"]
 branch = true
+omit = [
+  "src/clinic_voice_agent/adapters/audio/devices.py",
+  "src/clinic_voice_agent/adapters/telephony/local_mic.py",
+]
 
 [tool.coverage.report]
 show_missing = true

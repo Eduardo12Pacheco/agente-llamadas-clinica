@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -533,6 +534,27 @@ class CallRepository:
             session.add(row)
             session.flush()
             return _turn_record(row)
+
+    def update_turn_latency(self, call_id: str, *, idx: int, values: Mapping[str, int]) -> bool:
+        allowed = {
+            "endpoint_ms",
+            "stt_ms",
+            "llm_first_token_ms",
+            "llm_total_ms",
+            "tts_first_chunk_ms",
+            "first_audio_ms",
+        }
+        unknown = set(values) - allowed
+        if unknown:
+            raise ValueError(f"unknown latency fields: {sorted(unknown)}")
+        statement = select(CallTurn).where(CallTurn.call_id == call_id, CallTurn.idx == idx)
+        with session_scope(self._engine) as session:
+            row = session.scalars(statement).first()
+            if row is None:
+                return False
+            for key, value in values.items():
+                setattr(row, key, int(value))
+            return True
 
     def list_turns(self, call_id: str) -> list[CallTurnRecord]:
         statement = select(CallTurn).where(CallTurn.call_id == call_id).order_by(CallTurn.idx)

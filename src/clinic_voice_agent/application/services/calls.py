@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime
 
 from clinic_voice_agent.application.ports import AuditLogPort, CallRepository
@@ -111,6 +112,11 @@ class CallService:
             confidence=confidence,
         )
         return self._calls.append_turn(turn)
+
+    def update_turn_latency(self, call_id: str, *, idx: int, values: Mapping[str, int]) -> bool:
+        """Store D12 latency fields on one existing turn row."""
+        mapping = {str(key): int(value) for key, value in values.items()}
+        return self._calls.update_turn_latency(call_id, idx=idx, values=mapping)
 
     def attach_summary(self, call_id: str, summary: str) -> bool:
         """Store the post-call summary on the call row."""

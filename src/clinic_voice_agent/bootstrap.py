@@ -187,6 +187,30 @@ def build_tts(settings: Settings) -> TtsPort:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class VoiceComponents:
+    """Speech adapters for one voice session (T13)."""
+
+    stt: SttPort
+    tts: TtsPort
+    vad: VadPort
+
+
+def build_voice_components(
+    settings: Settings,
+    *,
+    stt: SttPort | None = None,
+    tts: TtsPort | None = None,
+    vad: VadPort | None = None,
+) -> VoiceComponents:
+    """Build (or reuse) the STT, TTS and VAD adapters for a call."""
+    return VoiceComponents(
+        stt=stt or build_stt(settings),
+        tts=tts or build_tts(settings),
+        vad=vad or build_vad(settings),
+    )
+
+
 def build_vad(settings: Settings, *, model_path: Path | None = None) -> VadPort:
     """Build Silero VAD, falling back to the energy VAD when it cannot load."""
     del settings
@@ -310,6 +334,7 @@ def resource_kb_root() -> Path:
 
 __all__ = [
     "KnowledgeBundle",
+    "VoiceComponents",
     "build_agent",
     "build_chat_model",
     "build_embedder",
@@ -318,5 +343,6 @@ __all__ = [
     "build_stt",
     "build_tts",
     "build_vad",
+    "build_voice_components",
     "resource_kb_root",
 ]
