@@ -1,0 +1,201 @@
+{
+  "schema": "clinic-voice.eval-report/v1",
+  "model": "small",
+  "provider": "faster-whisper",
+  "kind": "audio",
+  "metrics": {
+    "wer": 0.3108,
+    "wer_noisy": 0.625,
+    "cedula_exact": 0.1667,
+    "first_audio_p95_ms": 1700,
+    "ceiling_met": false,
+    "thresholds_met": true
+  },
+  "categories": [
+    {
+      "category": "cedula",
+      "items": 6,
+      "wer": 0.75,
+      "wer_noisy": 0.75,
+      "cedula_exact": 0.1667,
+      "first_audio_p95_ms": 1700
+    },
+    {
+      "category": "cita",
+      "items": 3,
+      "wer": 0.0,
+      "wer_noisy": null,
+      "cedula_exact": 0.0,
+      "first_audio_p95_ms": 1700
+    },
+    {
+      "category": "confirmacion",
+      "items": 3,
+      "wer": 0.1667,
+      "wer_noisy": null,
+      "cedula_exact": 0.0,
+      "first_audio_p95_ms": 1700
+    },
+    {
+      "category": "fecha_nacimiento",
+      "items": 4,
+      "wer": 0.2083,
+      "wer_noisy": 0.25,
+      "cedula_exact": 0.0,
+      "first_audio_p95_ms": 1700
+    },
+    {
+      "category": "info",
+      "items": 3,
+      "wer": 0.0417,
+      "wer_noisy": null,
+      "cedula_exact": 0.0,
+      "first_audio_p95_ms": 1700
+    },
+    {
+      "category": "servicio",
+      "items": 5,
+      "wer": 0.3,
+      "wer_noisy": null,
+      "cedula_exact": 0.0,
+      "first_audio_p95_ms": 1700
+    }
+  ],
+  "pipeline": [
+    {
+      "endpoint_ms": 0,
+      "stt_ms": 1391,
+      "llm_first_token_ms": 1,
+      "llm_total_ms": 2,
+      "tts_first_chunk_ms": 202,
+      "first_audio_ms": 1700
+    },
+    {
+      "endpoint_ms": 0,
+      "stt_ms": 1394,
+      "llm_first_token_ms": 0,
+      "llm_total_ms": 1,
+      "tts_first_chunk_ms": 126,
+      "first_audio_ms": 1537
+    },
+    {
+      "endpoint_ms": 0,
+      "stt_ms": 1087,
+      "llm_first_token_ms": 0,
+      "llm_total_ms": 1,
+      "tts_first_chunk_ms": 157,
+      "first_audio_ms": 1263
+    },
+    {
+      "endpoint_ms": 0,
+      "stt_ms": 1172,
+      "llm_first_token_ms": 0,
+      "llm_total_ms": 0,
+      "tts_first_chunk_ms": 147,
+      "first_audio_ms": 1333
+    },
+    {
+      "endpoint_ms": 0,
+      "stt_ms": 1174,
+      "llm_first_token_ms": 0,
+      "llm_total_ms": 1,
+      "tts_first_chunk_ms": 137,
+      "first_audio_ms": 1330
+    }
+  ],
+  "audio": {
+    "model": "small",
+    "categories": [
+      {
+        "category": "cedula",
+        "items": 6,
+        "wer": 0.75,
+        "wer_noisy": 0.75,
+        "cedula_exact": 0.1667,
+        "first_audio_p95_ms": 1700
+      },
+      {
+        "category": "cita",
+        "items": 3,
+        "wer": 0.0,
+        "wer_noisy": null,
+        "cedula_exact": 0.0,
+        "first_audio_p95_ms": 1700
+      },
+      {
+        "category": "confirmacion",
+        "items": 3,
+        "wer": 0.1667,
+        "wer_noisy": null,
+        "cedula_exact": 0.0,
+        "first_audio_p95_ms": 1700
+      },
+      {
+        "category": "fecha_nacimiento",
+        "items": 4,
+        "wer": 0.2083,
+        "wer_noisy": 0.25,
+        "cedula_exact": 0.0,
+        "first_audio_p95_ms": 1700
+      },
+      {
+        "category": "info",
+        "items": 3,
+        "wer": 0.0417,
+        "wer_noisy": null,
+        "cedula_exact": 0.0,
+        "first_audio_p95_ms": 1700
+      },
+      {
+        "category": "servicio",
+        "items": 5,
+        "wer": 0.3,
+        "wer_noisy": null,
+        "cedula_exact": 0.0,
+        "first_audio_p95_ms": 1700
+      }
+    ],
+    "pipeline": [
+      {
+        "endpoint_ms": 0,
+        "stt_ms": 1391,
+        "llm_first_token_ms": 1,
+        "llm_total_ms": 2,
+        "tts_first_chunk_ms": 202,
+        "first_audio_ms": 1700
+      },
+      {
+        "endpoint_ms": 0,
+        "stt_ms": 1394,
+        "llm_first_token_ms": 0,
+        "llm_total_ms": 1,
+        "tts_first_chunk_ms": 126,
+        "first_audio_ms": 1537
+      },
+      {
+        "endpoint_ms": 0,
+        "stt_ms": 1087,
+        "llm_first_token_ms": 0,
+        "llm_total_ms": 1,
+        "tts_first_chunk_ms": 157,
+        "first_audio_ms": 1263
+      },
+      {
+        "endpoint_ms": 0,
+        "stt_ms": 1172,
+        "llm_first_token_ms": 0,
+        "llm_total_ms": 0,
+        "tts_first_chunk_ms": 147,
+        "first_audio_ms": 1333
+      },
+      {
+        "endpoint_ms": 0,
+        "stt_ms": 1174,
+        "llm_first_token_ms": 0,
+        "llm_total_ms": 1,
+        "tts_first_chunk_ms": 137,
+        "first_audio_ms": 1330
+      }
+    ]
+  }
+}
