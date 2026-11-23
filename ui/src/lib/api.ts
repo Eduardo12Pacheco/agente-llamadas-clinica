@@ -102,6 +102,14 @@ export interface CallDetail {
   events: Array<{ id: number; ts: string; type: string }>;
 }
 
+export interface SimScenario {
+  id: string;
+  title: string;
+  description: string;
+  patient: string | null;
+  turns: number;
+}
+
 export interface Patient {
   id: string;
   full_name: string;
@@ -232,4 +240,9 @@ export const api = {
   recordingUrl: (id: string) => `${API_BASE}/calls/${encodeURIComponent(id)}/recording`,
   eventsUrl: (callId?: string) =>
     `${API_BASE}/events${callId ? `?call_id=${encodeURIComponent(callId)}` : ""}`,
+  simScenarios: () => fetchJson<SimScenario[]>("/sim/scenarios"),
+  playScenario: (id: string) =>
+    fetchJson<{ call_id: string }>(`/sim/scenarios/${encodeURIComponent(id)}/play`, {
+      method: "POST",
+    }),
 };
