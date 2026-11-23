@@ -28,6 +28,7 @@ forbidden_modules =
     httpx
     aiosqlite
     sqlite_vec
+    onnxruntime
 
 [importlinter:contract:application-frameworks]
 name: Application layer: no persistence frameworks

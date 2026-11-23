@@ -38,3 +38,38 @@ separados).
 | NumPy | 2.5.5 | https://pypi.org/project/numpy/ | BSD-3-Clause | |
 | langchain-openai (optional/dev) | 1.8.5 | https://pypi.org/project/langchain-openai/ | MIT | |
 | respx (dev) | 0.23.1 | https://pypi.org/project/respx/ | BSD-3-Clause | |
+| onnxruntime | 1.32.0 | https://pypi.org/project/onnxruntime/ | MIT | |
+| flatbuffers | 25.12.19 | https://pypi.org/project/flatbuffers/ | Apache-2.0 | |
+| protobuf | 7.36.2 | https://pypi.org/project/protobuf/ | BSD-3-Clause | |
+| Silero VAD (modelo ONNX) | 6.2.3 | https://github.com/snakers4/silero-vad | MIT | `1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3` |
+
+
+## Silero VAD
+
+Modelo `silero_vad.onnx` v6.2.3 (2 327 524 bytes), descargado de
+`https://raw.githubusercontent.com/snakers4/silero-vad/v6.2.3/src/silero_vad/data/silero_vad.onnx`
+y empaquetado en `resources/models/`. Licencia MIT:
+
+```
+MIT License
+
+Copyright (c) 2021 Silero Team
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

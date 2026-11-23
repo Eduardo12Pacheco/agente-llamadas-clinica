@@ -39,6 +39,7 @@ dependencies = [
   "httpx==0.28.1",
   "sqlite-vec==0.1.9",
   "numpy==2.5.5",
+  "onnxruntime==1.32.0",
 ]
 
 [project.scripts]
@@ -124,3 +125,7 @@ exclude_lines = [
   "if TYPE_CHECKING:",
   "if __name__ == .__main__.:",
 ]
+
+[[tool.mypy.overrides]]
+module = ["onnxruntime", "onnxruntime.*"]
+ignore_missing_imports = true
