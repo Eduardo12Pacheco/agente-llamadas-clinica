@@ -230,3 +230,27 @@ async def test_inbound_mark_is_acknowledged_as_a_schema_event() -> None:
     await telephony.start()
     events = [event async for event in telephony.inbound()]
     assert isinstance(events[-1], HangupIn)
+
+
+async def test_odd_mulaw_chunk_sizes_are_reassembled_into_20ms_frames() -> None:
+    samples = (np.arange(320) * 37 - 5000).astype(np.int16)
+    encoded = mulaw_encode(samples)
+    # 7 + 13 + 100 + 40 μ-law bytes = 160 samples exactly.
+    sizes = (7, 13, 100, 40)
+    frames = _load_jsonl("session_basic.jsonl")[:2]
+    for size in sizes:
+        frames.append(
+            {
+                "event": "media",
+                "sequenceNumber": "2",
+                "streamSid": STREAM_SID,
+                "media": {"payload": base64.b64encode(encoded[:size]).decode("ascii")},
+            }
+        )
+        encoded = encoded[size:]
+    telephony = TwilioMediaTelephony(FakeTwilioSocket(frames), clock=FakeClock(DEMO_NOW))
+    await telephony.start()
+    events = [event async for event in telephony.inbound()]
+    audio = [event.pcm16 for event in events if isinstance(event, AudioIn)]
+    assert len(audio) == 1
+    assert len(audio[0]) == 320
