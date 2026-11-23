@@ -59,7 +59,18 @@ separados).
 | Piper (motor, proceso separado) | piper-tts 1.8.0 | https://github.com/OHF-Voice/piper1-gpl | GPL-3.0-or-later (nunca se enlaza ni se empaqueta) | |
 | Voz Piper `es_ES-davefx-medium` | e9c8a39 | https://huggingface.co/rhasspy/piper-voices | dataset CC0 (cadena davefx <- rdh) | ver `voices.lock.json` |
 | Voz Piper `es_ES-sharvard-medium` | e9c8a39 | https://huggingface.co/rhasspy/piper-voices | dataset CC BY 3.0 (atribución), base hifi_tts_92 CC BY 4.0 | ver `voices.lock.json` |
+| Asterisk (contenedor, proceso separado) | 22.8-cert5 | https://downloads.asterisk.org/pub/telephony/certified-asterisk/ | GPL-2.0 con excepción OpenSSL (nunca se enlaza ni se empaqueta) | tarball `f4aaae8028b3c20220022f4ae515ae813f62f295b790ccc038a25d81e9f96404` |
+| `andrius/asterisk` (imagen inspeccionada, no usada en la build final) | 22.8-cert5_debian-trixie | https://hub.docker.com/r/andrius/asterisk | MIT (builder) | digest `sha256:3f23a6b7b86ace8c69ef8bde03587d76798a1dcc8d880424b7602353122a355f` |
 
+
+## Asterisk
+
+Asterisk 22.8-cert5 se compila desde el tarball oficial dentro de
+`docker/asterisk/Dockerfile` y corre en su propio contenedor; el paquete Python
+nunca lo enlaza ni lo redistribuye. Se habilitan explícitamente los módulos
+`app_audiosocket`, `chan_audiosocket`, `res_audiosocket` y `func_uuid`. La imagen
+`andrius/asterisk` fijada en D14 se inspeccionó y no contiene los módulos de
+AudioSocket (2026-11-23), por lo que la build local es la fuente de verdad.
 
 ## Silero VAD
 

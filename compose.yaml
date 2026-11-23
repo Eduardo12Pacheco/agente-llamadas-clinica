@@ -1,0 +1,45 @@
+# Compose bundle for the local clinic voice product (T15; app/ollama in T22).
+name: agente-llamadas-clinica
+
+services:
+  tts:
+    build:
+      context: ./docker/tts
+    ports:
+      - "127.0.0.1:22030:5000"
+    volumes:
+      - voices:/voices
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5000/info || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  asterisk:
+    profiles: ["sip"]
+    build:
+      context: ./docker/asterisk
+    ports:
+      - "22060:22060/udp"
+      - "22060:22060/tcp"
+      - "22070-22099:22070-22099/udp"
+      - "127.0.0.1:22050:5038"
+    environment:
+      HOST_LAN_IP: ${HOST_LAN_IP:-}
+      SIP_PASSWORD_100: ${SIP_PASSWORD_100:-}
+      SIP_PASSWORD_300: ${SIP_PASSWORD_300:-}
+      AMI_SECRET: ${AMI_SECRET:-}
+      AMI_PORT: ${AMI_PORT:-5038}
+      AUDIOSOCKET_TARGET: ${AUDIOSOCKET_TARGET:-host.docker.internal:22040}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD-SHELL", "asterisk -rx 'core show uptime' >/dev/null 2>&1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  voices:
