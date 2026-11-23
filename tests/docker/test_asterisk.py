@@ -30,6 +30,7 @@ ENV = {
     "SIP_PASSWORD_100": "sip-test-100",
     "SIP_PASSWORD_300": "sip-test-300",
     "AMI_SECRET": "ami-test-secret",
+    "CLINIC_ADMIN_PASSWORD": "test-only",
 }
 AMI_PORT = 22050
 

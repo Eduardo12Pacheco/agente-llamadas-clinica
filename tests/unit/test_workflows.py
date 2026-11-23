@@ -46,7 +46,8 @@ def test_every_action_is_pinned_to_a_full_version_tag(path: Path) -> None:
     assert uses, f"{path.name} has no actions"
     for action in uses:
         assert FULL_ACTION_TAG.match(action), f"{path.name} uses an unpinned action: {action}"
-        assert "@main" not in action and "@master" not in action
+        assert "@main" not in action
+        assert "@master" not in action
     assert workflow.get("permissions") is not None, f"{path.name} must declare permissions"
     assert workflow.get("concurrency") is not None, f"{path.name} must declare concurrency"
 

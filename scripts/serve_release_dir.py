@@ -8,6 +8,7 @@ Prints the bound port on the first stdout line and then serves forever.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import functools
 import http.server
 import socketserver
@@ -25,16 +26,12 @@ def main() -> int:
     if not directory.is_dir():
         parser.error(f"not a directory: {directory}")
 
-    handler = functools.partial(
-        http.server.SimpleHTTPRequestHandler, directory=str(directory)
-    )
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(directory))
     with socketserver.ThreadingTCPServer((arguments.host, arguments.port), handler) as server:
         server.daemon_threads = True
         print(server.server_address[1], flush=True)
-        try:
+        with contextlib.suppress(KeyboardInterrupt):
             server.serve_forever()
-        except KeyboardInterrupt:
-            pass
     return 0
 
 
