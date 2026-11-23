@@ -151,7 +151,7 @@ class Settings(BaseSettings):
         default=None, description="Optional multi-speaker voice id (sharvard M=0, F=1)."
     )
     tts_length_scale: float = Field(
-        default=1.0, gt=0, le=3.0, description="Piper speed factor; 1.0 is the voice default."
+        default=1.0, gt=0, description="Piper speed factor; 1.0 is the voice default."
     )
     tts_manage: bool = Field(
         default=True, description="Let serve start and stop the local Piper sidecar."
@@ -276,8 +276,6 @@ class Settings(BaseSettings):
             raise ValueError("openai_model is required when llm_provider is openai")
         if self.end_silence_ms < MIN_END_SILENCE_MS:
             raise ValueError(f"end_silence_ms must be at least {MIN_END_SILENCE_MS}")
-        if self.no_speech_timeout_digits_s < self.no_speech_timeout_s:
-            raise ValueError("no_speech_timeout_digits_s must be >= no_speech_timeout_s")
         return self
 
     # --- derived paths -----------------------------------------------------
