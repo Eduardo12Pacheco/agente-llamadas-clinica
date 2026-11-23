@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from clinic_voice_agent import __version__
-from clinic_voice_agent.adapters.api import events, ws_call
+from clinic_voice_agent.adapters.api import events, ws_call, ws_twilio
 from clinic_voice_agent.adapters.api.auth import AuthService
 from clinic_voice_agent.adapters.api.deps import AppState
 from clinic_voice_agent.adapters.api.routes import (
@@ -223,6 +223,7 @@ def _include_routes(app: FastAPI) -> None:
         app.include_router(module.router, prefix=API_PREFIX)
     app.include_router(events.router, prefix=API_PREFIX)
     app.include_router(ws_call.router, prefix=API_PREFIX)
+    app.include_router(ws_twilio.router, prefix=API_PREFIX)
 
 
 def _mount_spa(app: FastAPI) -> None:
