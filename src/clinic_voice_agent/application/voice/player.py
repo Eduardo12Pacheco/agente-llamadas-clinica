@@ -51,6 +51,7 @@ class Player:
         lead_frames: int = 5,
         on_first_frame: Callable[[], None] | None = None,
         on_agent_frame: Callable[[bytes], None] | None = None,
+        on_sentence_done: Callable[[int], None] | None = None,
     ) -> None:
         if frame_ms <= 0:
             raise ValueError("frame_ms must be positive")
@@ -73,6 +74,7 @@ class Player:
         self._last_end = 0.0
         self._on_first_frame = on_first_frame
         self._on_agent_frame = on_agent_frame
+        self._on_sentence_done = on_sentence_done
         self._first_frame_reported = False
 
     @property
@@ -189,6 +191,8 @@ class Player:
         if not self._cancelled:
             self._sentences_done += 1
             self._current_partial = False
+            if self._on_sentence_done is not None:
+                self._on_sentence_done(item.sentence_idx)
             if self._queue.empty():
                 self._speaking = False
 

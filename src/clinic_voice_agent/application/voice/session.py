@@ -22,6 +22,10 @@ from clinic_voice_agent.application.ports import (
     TtsPort,
     VadPort,
 )
+from clinic_voice_agent.application.voice.consent import (
+    ConsentDecision,
+    ConsentFlow,
+)
 from clinic_voice_agent.application.voice.dtmf import DtmfCollector
 from clinic_voice_agent.application.voice.events import (
     CallStateChanged,
@@ -102,6 +106,8 @@ class VoiceAgentPort(Protocol):
 
     def audit_event(self, event: str, *, call_id: str, payload: Mapping[str, Any]) -> None: ...
 
+    def note_recording(self, call_id: str, *, path: str | None, consent: bool | None) -> None: ...
+
 
 @dataclass(frozen=True, slots=True)
 class CallDependencies:
@@ -178,6 +184,7 @@ class CallSession:
         self._identity_status = "anonymous"
         self._reader_task: asyncio.Task[None] | None = None
         self._watchdog_task: asyncio.Task[None] | None = None
+        self._mark_tasks: set[asyncio.Task[None]] = set()
         self._turn_task: asyncio.Task[None] | None = None
         self._turn_loop_task: asyncio.Task[None] | None = None
         self._input_closed = asyncio.Event()
@@ -193,6 +200,8 @@ class CallSession:
         self._call_started = 0.0
         self._latencies: list[TurnLatency] = []
         self._caller_label: str | None = None
+        self._recording_active = False
+        self._recording_consent: bool | None = None
 
     # -- public API -------------------------------------------------------
     @property
@@ -219,6 +228,7 @@ class CallSession:
             frame_ms=FRAME_MS,
             on_first_frame=self._on_first_frame,
             on_agent_frame=self._record_agent_frame,
+            on_sentence_done=self._mark_sentence_done,
         )
         await self._player.start()
         started_at = self._deps.clock.now()
@@ -226,9 +236,11 @@ class CallSession:
         self._last_agent_done = self._call_started
         self._set_state("listening")
         self._reader_task = asyncio.create_task(self._read_loop(), name="call-reader")
-        self._turn_loop_task = asyncio.create_task(self._turn_loop(), name="call-turns")
         self._watchdog_task = asyncio.create_task(self._watchdog(), name="call-watchdog")
         try:
+            if self._settings.recording_enabled and self._deps.recorder is not None:
+                await self._run_consent()
+            self._turn_loop_task = asyncio.create_task(self._turn_loop(), name="call-turns")
             await self._speak_text(handle.greeting, exempt=True)
             await self._player.drain()
             self._set_state("listening")
@@ -238,6 +250,11 @@ class CallSession:
             await self._turns_done.wait()
         finally:
             await self._shutdown()
+            recording_path = self._finish_recording()
+            if recording_path is not None:
+                agent.note_recording(
+                    info.call_id, path=recording_path, consent=self._recording_consent
+                )
         summary = await agent.end_call(info.call_id, reason=self._end_reason)
         elapsed = self._deps.clock.now() - started_at
         return CallResult(
@@ -286,7 +303,7 @@ class CallSession:
             upsampled, self._upsample_prev = upsample2_stream(samples, self._upsample_prev)
             pcm = float32_to_pcm16(upsampled)
         recorder = self._deps.recorder
-        if recorder is not None:
+        if recorder is not None and self._recording_active:
             with contextlib.suppress(OSError, ValueError):
                 recorder.write(caller=pcm, agent=None)
         for window in self._assembler.push(pcm):
@@ -486,6 +503,76 @@ class CallSession:
         )
         self._book = None
 
+    # -- recording consent ------------------------------------------------
+    async def _run_consent(self) -> ConsentDecision:
+        decision = await ConsentFlow().run(self)
+        if decision.granted:
+            recorder = self._deps.recorder
+            if recorder is not None:
+                recorder.open(self._call_id)
+            self._recording_active = True
+            self._recording_consent = True
+            self._deps.agent.audit_event(
+                "call.recording_started",
+                call_id=self._call_id,
+                payload={"consent": decision.mode},
+            )
+            self._deps.agent.note_recording(self._call_id, path=None, consent=True)
+        else:
+            self._recording_active = False
+            self._recording_consent = False
+            self._deps.agent.audit_event(
+                "call.recording_declined",
+                call_id=self._call_id,
+                payload={"answer": redact(decision.answer) if decision.answer else ""},
+            )
+            self._deps.agent.note_recording(self._call_id, path=None, consent=False)
+        return decision
+
+    async def speak_consent(self, text: str) -> None:
+        """Speak one deterministic consent prompt and wait for its audio."""
+        await self._speak_text(text, exempt=True)
+        if self._player is not None:
+            await self._player.drain()
+
+    async def listen_for_consent(self, timeout_s: float) -> str | None:
+        """Consume one caller utterance during the consent window."""
+        self._set_state("listening")
+        clock = self._deps.clock
+        getter = asyncio.create_task(self._queue.get())
+        timer = asyncio.create_task(clock.sleep(timeout_s))
+        done, _pending = await asyncio.wait({getter, timer}, return_when=asyncio.FIRST_COMPLETED)
+        if getter in done:
+            timer.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await timer
+            item = getter.result()
+        else:
+            getter.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await getter
+            return None
+        if item is _END:
+            self._queue.put_nowait(_END)
+            return None
+        if not isinstance(item, _QueuedTurn):
+            return None
+        if item.pcm is not None:
+            transcript = await self._deps.stt.transcribe(item.pcm)
+            return transcript.text.strip() or None
+        return (item.text or "").strip() or None
+
+    def _finish_recording(self) -> str | None:
+        """Close the recorder and return the stored file name (never the full path)."""
+        if not self._recording_active or self._deps.recorder is None:
+            self._recording_active = False
+            return None
+        path = self._deps.recorder.close()
+        self._recording_active = False
+        if path is None:
+            return None
+        return path.name
+
     # -- approvals and handoff -------------------------------------------
     async def _wait_approval(self, pending: Mapping[str, Any]) -> None:
         self._set_state("on_hold")
@@ -578,10 +665,18 @@ class CallSession:
 
     def _record_agent_frame(self, frame: bytes) -> None:
         recorder = self._deps.recorder
-        if recorder is None:
+        if recorder is None or not self._recording_active:
             return
         with contextlib.suppress(OSError, ValueError):
             recorder.write(caller=None, agent=frame)
+
+    def _mark_sentence_done(self, index: int) -> None:
+        mark = getattr(self._telephony, "mark_sentence", None)
+        if not callable(mark):
+            return
+        task = asyncio.create_task(mark(index))
+        self._mark_tasks.add(task)
+        task.add_done_callback(self._mark_tasks.discard)
 
     async def _barge_in(self) -> None:
         if self._player is None:
@@ -688,6 +783,11 @@ class CallSession:
                 task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await task
+        for task in list(self._mark_tasks):
+            task.cancel()
+        if self._mark_tasks:
+            await asyncio.gather(*self._mark_tasks, return_exceptions=True)
+            self._mark_tasks.clear()
         if self._player is not None:
             await self._player.aclose()
         if self._unsubscribe is not None:
