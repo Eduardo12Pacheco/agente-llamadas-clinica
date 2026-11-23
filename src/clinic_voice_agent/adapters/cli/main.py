@@ -210,17 +210,53 @@ def serve(
 
 
 @app.command()
-def call(
-    mic: bool = typer.Option(False, "--mic", help="Use the local microphone."),
+def call(  # noqa: PLR0913, PLR0917 - CLI options map one-to-one
+    mic: bool = typer.Option(False, "--mic", help="Use the local microphone and speakers."),
     wav: Path | None = typer.Option(None, "--wav", help="Replay a caller WAV file."),
-    out: Path | None = typer.Option(None, "--out", help="Write the agent audio here."),
+    out: Path | None = typer.Option(None, "--out", help="Write the agent audio to this WAV."),
     list_devices: bool = typer.Option(
         False, "--list-devices", help="List input/output audio devices."
     ),
+    no_barge_in: bool = typer.Option(False, "--no-barge-in", help="Disable barge-in."),
+    stt: str | None = typer.Option(None, "--stt", help="STT provider: faster-whisper or fake."),
+    tts: str | None = typer.Option(None, "--tts", help="TTS engine: piper or fake."),
+    llm: str | None = typer.Option(None, "--llm", help="LLM provider: ollama, openai or fake."),
+    llm_script: Path | None = typer.Option(
+        None, "--llm-script", help="YAML script for the deterministic fake model."
+    ),
+    input_device: str | None = typer.Option(None, "--input-device", help="Input device index."),
+    output_device: str | None = typer.Option(None, "--output-device", help="Output device index."),
+    max_seconds: int | None = typer.Option(
+        None, "--max-seconds", help="Maximum call duration in seconds."
+    ),
+    stt_model: str | None = typer.Option(None, "--stt-model", help="Whisper model size."),
+    demo: bool = typer.Option(
+        False, "--demo", help="Offline demo: fake LLM, scripted STT and voice."
+    ),
 ) -> None:
-    """Voice call over microphone or WAV (arrives in T13)."""
-    del mic, wav, out, list_devices
-    _not_available("call")
+    """Voice call over the local microphone or a recorded WAV."""
+    from clinic_voice_agent.adapters.cli.call import (  # noqa: PLC0415
+        CallOptions,
+        run_call_command,
+    )
+
+    options = CallOptions(
+        mic=mic,
+        wav=wav,
+        out=out,
+        list_devices=list_devices,
+        no_barge_in=no_barge_in,
+        stt=stt,
+        tts=tts,
+        llm=llm,
+        llm_script=llm_script,
+        input_device=input_device,
+        output_device=output_device,
+        max_seconds=max_seconds,
+        demo=demo,
+        stt_model=stt_model,
+    )
+    raise typer.Exit(run_call_command(options))
 
 
 @recordings_app.command("purge")

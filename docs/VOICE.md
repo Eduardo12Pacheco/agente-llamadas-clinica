@@ -118,3 +118,50 @@ La segunda es exactamente la que espera `piper.http_server --data-dir`: contiene
 | `libcublas.so.12 is not found` | GPU sin runtime CUDA | deje `auto` (cae a CPU) o instale cuBLAS/cuDNN |
 | `voice download` falla con SHA-256 | descarga corrupta o espejo alterado | reintente; el archivo `.part` se borra |
 | Voz entrecortada o lenta | CPU saturada | use una voz o modelo menor y revise la latencia por etapa |
+
+## Llamadas por voz (`clinic-voice call`)
+
+A partir de T13 el agente atiende una llamada completa: VAD → detección de fin de turno →
+faster-whisper → grafo → Piper → reproducción con *barge-in*. La misma `CallSession` se usa en
+todos los canales, por lo que los canales solo aportan audio y eventos.
+
+| Comando | Qué hace |
+|---|---|
+| `clinic-voice call --wav llamada.wav --out respuesta.wav` | reproduce un WAV del llamante y escribe la voz del agente |
+| `clinic-voice call --wav … --stt faster-whisper --stt-model tiny --tts piper` | usa los componentes reales (STT + sidecar Piper) |
+| `clinic-voice call --mic` | micrófono y altavoces locales (extra `[mic]`) |
+| `clinic-voice call --list-devices` | enumera dispositivos de entrada y salida |
+| `clinic-voice call --demo --wav … --out …` | todo offline con LLM falso, STT con guion y voz sintética |
+
+`--demo` usa el guion de `resources/demo/booking-demo.txt` para el STT y `booking-demo.llm.yaml`
+para el modelo; con un WAV de una sola frase solo se ejercita el primer turno del guion (así se
+documenta también en la prueba de humo real). Con `--mic` hacen falta `sounddevice` y PortAudio:
+`pip install "agente-llamadas-clinica[mic]"` y, en Linux, `apt install libportaudio2`. Si faltan,
+el comando sale con código 3 y explica cómo instalarlos.
+
+### Barge-in, silencios y duración
+
+- El llamante puede interrumpir: 288 ms de voz con probabilidad ≥ 0,7 mientras el agente habla
+  cancelan la reproducción (se vacía la cola y se limpia el audio del canal) y el siguiente turno
+  conserva la nota de interrupción para el grafo.
+- Sin voz tras la respuesta: 8 s → dos repreguntas → despedida y cuelgue (`silence_timeout`).
+  Mientras se esperan dígitos de la cédula el plazo es de 12 s.
+- La llamada se corta a los 600 s (`CLINIC_MAX_CALL_S`) con una despedida hablada.
+- Durante una aprobación humana el llamante queda en espera; a los 60 s
+  (`CLINIC_APPROVAL_WAIT_S`) se marca la aprobación como expirada y se transfiere a recepción.
+- La reproducción va como máximo 100 ms por delante del tiempo real (5 tramas de 20 ms).
+
+### Latencia por turno
+
+Cada turno guarda y emite `endpoint_ms`, `stt_ms`, `llm_first_token_ms`, `llm_total_ms`,
+`tts_first_chunk_ms` y `first_audio_ms` (D12). La CLI imprime una línea `[latency]` por turno y una
+tabla con p50/p95/media al final; la API y la pantalla de Evaluación los consumen desde
+`call_turns` y el evento `latency.turn`. La primera frase se sintetiza y se envía antes de que el
+modelo termine la respuesta: la prueba de streaming compara el primer fotograma con el fin del
+stream del modelo.
+
+### Grabación
+
+Sigue desactivada por defecto (`CLINIC_RECORDING_ENABLED=false`). La frase de consentimiento y la
+detección de negativa viven en `application/voice/consent.py`; el grabador de dos canales y la
+purga por retención se conectan en T16.
