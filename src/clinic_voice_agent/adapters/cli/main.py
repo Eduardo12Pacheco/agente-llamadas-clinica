@@ -174,15 +174,35 @@ def graph(
 
 
 @app.command("eval")
-def eval_(
+def eval_(  # noqa: PLR0913, PLR0917 - CLI options map one-to-one
     model: str = typer.Option("fake", "--model", help="Model backend: fake or ollama."),
-    out: Path = typer.Option(Path("."), "--out", help="Directory for eval-report.json."),
+    out: Path = typer.Option(Path("."), "--out", help="Directory for the JSON report."),
     scenario: str | None = typer.Option(None, "--scenario", help="Run only this scenario id."),
+    audio: bool = typer.Option(False, "--audio", help="Run the audio round-trip suite."),
+    name: str | None = typer.Option(
+        None, "--name", help="Report file name without .json (for example fake-ci)."
+    ),
+    write_doc: bool = typer.Option(
+        False, "--write-doc", help="Regenerate docs/EVAL.md from committed reports."
+    ),
+    write_baseline: bool = typer.Option(
+        False, "--write-baseline", help="Write evals/audio/thresholds.json from this audio run."
+    ),
 ) -> None:
-    """Run the smoke scenario suite through the graph and write a JSON report."""
+    """Run the evaluation suite or regenerate the evaluation document."""
     from clinic_voice_agent.adapters.cli.eval import eval_command  # noqa: PLC0415
 
-    raise typer.Exit(eval_command(model=model, out=out, scenario=scenario))
+    raise typer.Exit(
+        eval_command(
+            model=model,
+            out=out,
+            scenario=scenario,
+            audio=audio,
+            name=name,
+            write_doc=write_doc,
+            write_baseline=write_baseline,
+        )
+    )
 
 
 @audit_app.command("verify")

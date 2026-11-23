@@ -6,6 +6,7 @@ import time
 
 from sqlalchemy import text
 
+from clinic_voice_agent.adapters.api.routes import eval as eval_routes
 from clinic_voice_agent.domain.models import TraceRecord
 from tests.unit.api.conftest import pending_approval
 
@@ -170,19 +171,34 @@ def test_traces(api) -> None:
     assert detail.json()["spans"][0]["name"] == "agent"
 
 
-def test_eval_routes(api) -> None:
+def test_eval_routes(api, monkeypatch) -> None:
     api.login()
     scenarios = api.client.get("/api/v1/eval/scenarios")
     assert scenarios.status_code == 200
-    assert len(scenarios.json()) >= 3
+    assert len(scenarios.json()) >= 47
     assert api.client.get("/api/v1/eval/latest").json() is None
     assert api.client.get("/api/v1/eval/history").json() == []
-    audio = api.client.post(
+
+    monkeypatch.setattr(eval_routes, "_audio_available", lambda: False)
+    missing = api.client.post(
         "/api/v1/eval/run",
         json={"kind": "audio", "model": "fake"},
         headers={"X-CSRF-Token": api.csrf()},
     )
-    assert audio.status_code == 409
+    assert missing.status_code == 409
+
+    async def _noop(*args, **kwargs) -> None:
+        return None
+
+    monkeypatch.setattr(eval_routes, "_audio_available", lambda: True)
+    monkeypatch.setattr(eval_routes, "_execute_eval", _noop)
+    accepted = api.client.post(
+        "/api/v1/eval/run",
+        json={"kind": "audio", "model": "fake"},
+        headers={"X-CSRF-Token": api.csrf()},
+    )
+    assert accepted.status_code == 202
+    assert accepted.json()["run_id"]
 
 
 def test_tts_preview_and_sip_status(api) -> None:

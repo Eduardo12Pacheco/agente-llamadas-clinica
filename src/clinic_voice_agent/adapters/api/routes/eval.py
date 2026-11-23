@@ -105,10 +105,10 @@ async def run_eval(
 ) -> EvalRunAccepted:
     """Start an evaluation in the background and return its run id."""
     del context
-    if payload.kind == "audio":
+    if payload.kind == "audio" and not _audio_available():
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="the audio suite arrives in T21",
+            detail="the audio fixtures or speech models are not available",
         )
     model = state.chat_model
     if payload.model == "ollama" and model is not None:
@@ -119,34 +119,52 @@ async def run_eval(
                 detail=f"model offline: {health.detail}",
             )
     run_id = uuid.uuid4().hex
-    state.events.emit("eval.progress", None, {"run_id": run_id, "progress": 0, "state": "running"})
-    task = asyncio.create_task(_execute_eval(state, run_id, payload.model))
+    state.events.emit(
+        "eval.progress",
+        None,
+        {"run_id": run_id, "kind": payload.kind, "progress": 0, "state": "running"},
+    )
+    task = asyncio.create_task(_execute_eval(state, run_id, payload.model, payload.kind))
     state.background.add(task)
     task.add_done_callback(state.background.discard)
     return EvalRunAccepted(run_id=run_id)
 
 
-async def _execute_eval(state: StateDep, run_id: str, model_name: str) -> None:
+def _audio_available() -> bool:
+    from clinic_voice_agent.adapters.cli.eval import audio_fixture_available  # noqa: PLC0415
+
+    return audio_fixture_available()
+
+
+async def _execute_eval(state: StateDep, run_id: str, model_name: str, kind: str = "text") -> None:
     from clinic_voice_agent.adapters.cli.eval import eval_command  # noqa: PLC0415
 
     out = Path(state.settings.data_dir) / "evals"
+    report_name = "audio-report.json" if kind == "audio" else "eval-report.json"
     try:
-        code = await asyncio.to_thread(eval_command, model=model_name, out=out)
+        code = await asyncio.to_thread(
+            eval_command,
+            model=model_name,
+            out=out,
+            audio=kind == "audio",
+            name="audio-base" if kind == "audio" else None,
+            settings=state.settings,
+        )
     except Exception as error:
         state.events.emit(
             "eval.progress", None, {"run_id": run_id, "state": "failed", "detail": str(error)}
         )
         return
-    report_path = out / "eval-report.json"
+    report_path = out / ("audio-base.json" if kind == "audio" else report_name)
     summary: dict[str, object] = {}
     if report_path.is_file():
         raw = json.loads(report_path.read_text(encoding="utf-8"))
         if isinstance(raw, dict):
-            summary = dict(raw.get("summary") or {"raw": code})
+            summary = dict(raw.get("metrics") or raw.get("summary") or {"raw": code})
     state.services.eval_runs.add(
         EvalRunRecord(
             id=0,
-            kind="text",
+            kind=kind,
             started_at=state.clock.now(),
             model=model_name,
             summary=summary,
