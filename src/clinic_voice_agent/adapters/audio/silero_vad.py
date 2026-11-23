@@ -12,14 +12,12 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 
+from clinic_voice_agent.adapters.audio.model_store import ModelIntegrityError
+
 MODEL_SHA256 = "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3"
 MODEL_SIZE = 2_327_524
 WINDOW_SAMPLES = 512
 CONTEXT_SAMPLES = 64
-
-
-class ModelIntegrityError(RuntimeError):
-    """The VAD model is missing or does not match the pinned SHA-256."""
 
 
 class SileroVad:

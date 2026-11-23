@@ -1,0 +1,53 @@
+{
+  "schema": "clinic-voice.voice-lock/v1",
+  "revision": "e9c8a39444359388adaa94255becb37a5a2b8e51",
+  "base_url": "https://huggingface.co/rhasspy/piper-voices/resolve/e9c8a39444359388adaa94255becb37a5a2b8e51/",
+  "voices": {
+    "es_ES-davefx-medium": {
+      "path": "es/es_ES/davefx/medium/",
+      "license": "dataset CC0 (chain: davefx <- rdh, CC0)",
+      "sample_rate": 22050,
+      "speakers": 1,
+      "files": [
+        {
+          "name": "es_ES-davefx-medium.onnx",
+          "size": 63221984,
+          "sha256": "d2c9224e122321aac3c33343957fff4d0f465226cb74c66b0f520ca3f8c0dd07"
+        },
+        {
+          "name": "es_ES-davefx-medium.onnx.json",
+          "size": 6175,
+          "sha256": "7d82d069eccca0f87963bd23c33166fe1ef6d24a6b231543931bfe692397f256"
+        },
+        {
+          "name": "MODEL_CARD",
+          "size": 418,
+          "sha256": "2d55d0d84100cde9d9ed88866c2625c89d333a45507d88aa8bae40f6de94c134"
+        }
+      ]
+    },
+    "es_ES-sharvard-medium": {
+      "path": "es/es_ES/sharvard/medium/",
+      "license": "dataset CC BY 3.0 (credit required), base hifi_tts_92 CC BY 4.0",
+      "sample_rate": 22050,
+      "speakers": 2,
+      "files": [
+        {
+          "name": "es_ES-sharvard-medium.onnx",
+          "size": 76753841,
+          "sha256": "234dc4cf0fdb53ccb76b9b2c4d7ef1330364762674c1b78c1b62d8608c528a54"
+        },
+        {
+          "name": "es_ES-sharvard-medium.onnx.json",
+          "size": 6160,
+          "sha256": "c3d92a576c2fb5ac5120c9feeb6dd09e6577a564e20c75b91981ee1ceb441a90"
+        },
+        {
+          "name": "MODEL_CARD",
+          "size": 882,
+          "sha256": "05d80690fb21967f301e69a86c61b3c2320002f941a0d7f9423c805ae653b59f"
+        }
+      ]
+    }
+  }
+}
