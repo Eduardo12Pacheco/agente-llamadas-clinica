@@ -1,0 +1,20 @@
+Response: Success
+EventList: start
+Message: Channels will follow
+
+Event: CoreShowChannel
+Channel: PJSIP/100-00000001
+CallerIDNum: 100
+Application: AudioSocket
+ApplicationData: 40325ec2-5efd-4bd3-805f-53576e581d13
+
+Event: CoreShowChannel
+Channel: PJSIP/100-00000002
+CallerIDNum: 100
+Application: Dial
+ApplicationData: PJSIP/300
+
+Event: CoreShowChannelsComplete
+EventList: Complete
+ListItems: 2
+

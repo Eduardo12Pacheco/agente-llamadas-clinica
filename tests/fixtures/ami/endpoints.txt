@@ -1,0 +1,16 @@
+Response: Success
+EventList: start
+Message: Endpoint list will follow
+
+Event: EndpointList
+ObjectName: 100
+DeviceState: Not in use
+
+Event: EndpointList
+ObjectName: 300
+DeviceState: Unavailable
+
+Event: EndpointListComplete
+EventList: Complete
+ListItems: 2
+
