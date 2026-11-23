@@ -21,7 +21,7 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-import sqlite_vec  # type: ignore[import-untyped]
+import sqlite_vec
 from sqlalchemy import event
 from sqlalchemy import text as sql_text
 from sqlalchemy.engine import Engine

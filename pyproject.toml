@@ -147,5 +147,12 @@ exclude_lines = [
 ]
 
 [[tool.mypy.overrides]]
-module = ["onnxruntime", "onnxruntime.*", "ctranslate2", "faster_whisper", "sounddevice"]
+module = [
+  "onnxruntime",
+  "onnxruntime.*",
+  "ctranslate2",
+  "faster_whisper",
+  "sounddevice",
+  "sqlite_vec",
+]
 ignore_missing_imports = true

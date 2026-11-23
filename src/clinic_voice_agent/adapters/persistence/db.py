@@ -70,7 +70,7 @@ def try_load_vec(raw_conn: sqlite3.Connection) -> bool:
     degrades retrieval to FTS5 (D23).
     """
     try:
-        import sqlite_vec  # type: ignore[import-not-found]  # noqa: PLC0415
+        import sqlite_vec  # noqa: PLC0415
     except ImportError:
         return False
     try:
