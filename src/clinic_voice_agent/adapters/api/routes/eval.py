@@ -38,7 +38,7 @@ def _results(record: EvalRunRecord) -> list[EvalResultOut]:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
-    rows = raw.get("results") if isinstance(raw, dict) else None
+    rows = (raw.get("scenarios") or raw.get("results")) if isinstance(raw, dict) else None
     if not isinstance(rows, list):
         return []
     return [

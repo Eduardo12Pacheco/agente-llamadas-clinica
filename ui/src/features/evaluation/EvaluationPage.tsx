@@ -66,7 +66,10 @@ export function EvaluationPage() {
   const progressEvent = [...events]
     .reverse()
     .find((event) => event.type === "eval.progress" && typeof event.data.progress === "number");
-  const progress = typeof progressEvent?.data.progress === "number" ? progressEvent.data.progress : null;
+  const progress =
+    typeof progressEvent?.data.progress === "number" && progressEvent.data.state === "running"
+      ? progressEvent.data.progress
+      : null;
 
   useEffect(() => {
     const last = events.at(-1);
