@@ -40,7 +40,14 @@ async def input_guard_node(state: VoiceState, runtime: Runtime[CallRuntime]) -> 
     """Evaluate the caller utterance and record every guardrail match."""
     ctx = require_context(runtime)
     text = str(state.get("turn_text", ""))
-    results = evaluate_input(text, now=ctx.clock.now())
+    complaint_streak = int(state.get("complaint_streak", 0) or 0) + 1
+    abuse_streak = int(state.get("abuse_streak", 0) or 0) + 1
+    results = evaluate_input(
+        text,
+        now=ctx.clock.now(),
+        complaint_streak=complaint_streak,
+        abuse_streak=abuse_streak,
+    )
     selected = _select(results)
     risk = int(state.get("risk_score", 0) or 0)
     for result in results:
@@ -57,10 +64,13 @@ async def input_guard_node(state: VoiceState, runtime: Runtime[CallRuntime]) -> 
             risk += 1
 
     emergency = any(result.kind is GuardrailKind.EMERGENCY for result in results)
+    kinds = {result.kind for result in results}
     return {
         "guardrail": guardrail_to_dict(selected) if selected is not None else None,
         "emergency": emergency,
         "risk_score": risk,
+        "complaint_streak": complaint_streak if GuardrailKind.COMPLAINT in kinds else 0,
+        "abuse_streak": abuse_streak if GuardrailKind.ABUSE in kinds else 0,
         "trace_events": [
             {
                 "input_guard": {

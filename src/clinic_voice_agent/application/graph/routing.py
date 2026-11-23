@@ -7,8 +7,11 @@ from typing import Any
 
 from langchain_core.messages import AIMessage
 
+from clinic_voice_agent.domain.speech.confirm import classify_confirmation
+
 MAX_AGENT_ITERATIONS = 6
 RISK_HANDOFF_THRESHOLD = 10
+UNRESOLVED_TURNS_HANDOFF = 2
 
 _FLOW_STATES = frozenset(
     {
@@ -39,6 +42,12 @@ def route_turn(state: Mapping[str, Any]) -> str:  # noqa: PLR0911
     if state.get("owner") == "human":
         return "end"
 
+    if (
+        state.get("emergency_offer")
+        and classify_confirmation(str(state.get("turn_text", ""))) == "yes"
+    ):
+        return "handoff"
+
     guardrail = state.get("guardrail")
     if isinstance(guardrail, Mapping):
         if guardrail.get("action") == "handoff":
@@ -53,6 +62,8 @@ def route_turn(state: Mapping[str, Any]) -> str:  # noqa: PLR0911
     if state.get("pending_action") is not None and state.get("confirmation") == "awaiting":
         return "confirmation"
 
+    if int(state.get("unresolved_turns", 0) or 0) >= UNRESOLVED_TURNS_HANDOFF:
+        return "handoff"
     if state.get("locked"):
         return "handoff"
     if int(state.get("risk_score", 0) or 0) >= RISK_HANDOFF_THRESHOLD:
@@ -85,11 +96,43 @@ def route_after_tools(state: Mapping[str, Any]) -> str:
     return "agent"
 
 
+def route_after_identity(state: Mapping[str, Any]) -> str:
+    """Continue to the model only when the caller just became verified."""
+    if state.get("handoff"):
+        return "handoff"
+    identity = state.get("identity")
+    if isinstance(identity, Mapping) and identity.get("status") == "verified":
+        return "agent"
+    if isinstance(identity, Mapping) and identity.get("status") == "locked":
+        return "handoff"
+    return "respond"
+
+
+def route_after_confirmation(state: Mapping[str, Any]) -> str:
+    """Follow the gate decision recorded by the confirmation node."""
+    route = state.get("gate_route")
+    if route in {"execute_tools", "approval", "handoff"}:
+        return str(route)
+    return "respond"
+
+
+def route_after_approval(state: Mapping[str, Any]) -> str:
+    """Execute an approved action, answer a rejection or hand off a timeout."""
+    route = state.get("gate_route")
+    if route in {"execute_tools", "handoff"}:
+        return str(route)
+    return "respond"
+
+
 __all__ = [
     "MAX_AGENT_ITERATIONS",
     "RISK_HANDOFF_THRESHOLD",
+    "UNRESOLVED_TURNS_HANDOFF",
     "route_after_agent",
+    "route_after_approval",
+    "route_after_confirmation",
     "route_after_gate",
+    "route_after_identity",
     "route_after_tools",
     "route_turn",
 ]
