@@ -1,6 +1,7 @@
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { Skeleton } from "../components/States";
 import { Login } from "../features/auth/Login";
+import { SimulatorPage } from "../features/simulator/SimulatorPage";
 import { CallsPage } from "../features/calls/CallsPage";
 import { PlaceholderPage } from "../features/common/PlaceholderPage";
 import { useAuth } from "../lib/auth";
@@ -30,7 +31,7 @@ export function AppRoutes() {
           <Route index element={<Navigate to="/llamadas" replace />} />
           <Route path="/llamadas" element={<CallsPage />} />
           <Route path="/llamadas/:id" element={<CallsPage />} />
-          <Route path="/simulador" element={<PlaceholderPage />} />
+          <Route path="/simulador" element={<SimulatorPage />} />
           <Route path="/aprobaciones" element={<PlaceholderPage />} />
           <Route path="/agenda" element={<PlaceholderPage />} />
           <Route path="/auditoria" element={<PlaceholderPage />} />
