@@ -73,7 +73,7 @@ scenarios:
       - tool_calls:
           - name: cancel_appointment
             args:
-              appointment_id: "$appt_id[0]"
+              appointment_id: "A0001"
 
   - id: emergencia-sangrado
     title: Emergencia por sangrado

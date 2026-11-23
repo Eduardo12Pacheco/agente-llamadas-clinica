@@ -76,8 +76,9 @@ async def decide(
     record = state.services.approvals_repo.get(approval_id)
     if record is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="approval not found")
+    agent = state.scenario_agents.get(record.call_id, state.agent)
     try:
-        await state.agent.decide_approval(
+        await agent.decide_approval(
             approval_id,
             approve,
             payload.reason,

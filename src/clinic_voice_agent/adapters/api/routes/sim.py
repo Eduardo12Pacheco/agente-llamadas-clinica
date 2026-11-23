@@ -149,6 +149,7 @@ async def _run_scenario(
             ),
         )
         owned = True
+        state.scenario_agents[call_id] = agent
     try:
         await agent.run_call(
             telephony,
@@ -165,6 +166,7 @@ async def _run_scenario(
         )
     finally:
         if owned:
+            state.scenario_agents.pop(call_id, None)
             await agent.aclose()
 
 

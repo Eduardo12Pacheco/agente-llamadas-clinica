@@ -48,6 +48,8 @@ class AppState:
     background: set[Any] = field(default_factory=set)
     audiosocket: Any = None
     ami: Any = None
+    # Scenario calls use their own scripted agent; keep it reachable for approvals.
+    scenario_agents: dict[str, ClinicVoiceAgent] = field(default_factory=dict)
 
     def check_db(self) -> bool:
         """Run one trivial query to prove the database is reachable."""
