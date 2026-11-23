@@ -31,9 +31,13 @@ forbidden_modules =
     onnxruntime
     faster_whisper
     ctranslate2
+    fastapi
+    starlette
+    uvicorn
+    websockets
 
 [importlinter:contract:application-frameworks]
-name: Application layer: no persistence frameworks
+name: Application layer: no persistence or web frameworks
 type = forbidden
 source_modules =
     clinic_voice_agent.application
@@ -47,3 +51,7 @@ forbidden_modules =
     onnxruntime
     faster_whisper
     ctranslate2
+    fastapi
+    starlette
+    uvicorn
+    websockets

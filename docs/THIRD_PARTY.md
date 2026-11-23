@@ -34,6 +34,11 @@ separados).
 | langgraph-checkpoint-sqlite | 3.1.3 | https://pypi.org/project/langgraph-checkpoint-sqlite/ | MIT | |
 | aiosqlite | 0.22.1 | https://pypi.org/project/aiosqlite/ | MIT | |
 | HTTPX | 0.28.1 | https://pypi.org/project/httpx/ | BSD-3-Clause | |
+| FastAPI | 0.165.0 | https://pypi.org/project/fastapi/ | MIT | |
+| Starlette | 1.10.0 | https://pypi.org/project/starlette/ | BSD-3-Clause | |
+| Uvicorn | 0.54.0 | https://pypi.org/project/uvicorn/ | BSD-3-Clause | |
+| websockets | 17.4 | https://pypi.org/project/websockets/ | BSD-3-Clause | |
+| opentelemetry-api | 1.45.2 | https://pypi.org/project/opentelemetry-api/ | Apache-2.0 | |
 | sqlite-vec | 0.1.9 | https://pypi.org/project/sqlite-vec/ | MIT OR Apache-2.0 | |
 | NumPy | 2.5.5 | https://pypi.org/project/numpy/ | BSD-3-Clause | |
 | langchain-openai (optional/dev) | 1.8.5 | https://pypi.org/project/langchain-openai/ | MIT | |
