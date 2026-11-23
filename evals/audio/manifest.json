@@ -1,0 +1,270 @@
+{
+  "schema": "clinic-voice.audio-manifest/v1",
+  "voice_notes": "Synthetic Piper speech; optimistic best case, not real-world WER.",
+  "items": [
+    {
+      "id": "cedula-01",
+      "category": "cedula",
+      "text": "dos ocho cero uno dos tres cuatro cinco seis cuatro",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.0,
+      "noise_snr_db": 20.0,
+      "sha256": "13d814787dc3469479518aa8ffbca5b7f03d2102186a07c372e04a96f994989b",
+      "duration_ms": 2925
+    },
+    {
+      "id": "cedula-02",
+      "category": "cedula",
+      "text": "dos ocho uno seis cinco seis ocho ocho uno seis",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.0,
+      "noise_snr_db": 20.0,
+      "sha256": "72f2bd7773df171438b093f96bd8fdb085efc65555c0ee47f6745f9d6dada413",
+      "duration_ms": 3308
+    },
+    {
+      "id": "cedula-03",
+      "category": "cedula",
+      "text": "dos ocho cuatro cinco dos nueve cuatro cinco dos cinco",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 0.9,
+      "noise_snr_db": 20.0,
+      "sha256": "2f1683c9f0581f86ec408942ffd90f945381a1ba144215d7195bf9db2762be87",
+      "duration_ms": 2798
+    },
+    {
+      "id": "cedula-04",
+      "category": "cedula",
+      "text": "mi cédula es dos ocho tres siete cero cero siete tres tres uno",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.1,
+      "noise_snr_db": 20.0,
+      "sha256": "403dec466b794e9199754f4b30504ddba6f3152df02916d0ee14727c13578c0f",
+      "duration_ms": 3622
+    },
+    {
+      "id": "cedula-05",
+      "category": "cedula",
+      "text": "dos ocho uno seis cinco seis ocho ocho uno seis",
+      "voice": "es_ES-sharvard-medium",
+      "speaker_id": 0,
+      "length_scale": 1.0,
+      "noise_snr_db": 20.0,
+      "sha256": "0921ec45940db97d138385f262377905ea2f6dd8dd3e95895963f44f9bd04ed7",
+      "duration_ms": 2635
+    },
+    {
+      "id": "cedula-06",
+      "category": "cedula",
+      "text": "dos ocho cuatro cero tres siete nueve seis siete siete",
+      "voice": "es_ES-sharvard-medium",
+      "speaker_id": 1,
+      "length_scale": 0.9,
+      "noise_snr_db": 20.0,
+      "sha256": "2189a1bcbbd21ba709ddebc40416b6f79ebff007a5d013f9e7fd411dff41b799",
+      "duration_ms": 2821
+    },
+    {
+      "id": "fecha-01",
+      "category": "fecha_nacimiento",
+      "text": "quince de marzo de mil novecientos noventa y cinco",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.0,
+      "noise_snr_db": 20.0,
+      "sha256": "f668282cbf766396b3e9b4c7d4e282b98c398b06317f6326ee0454c297708fc5",
+      "duration_ms": 2844
+    },
+    {
+      "id": "fecha-02",
+      "category": "fecha_nacimiento",
+      "text": "primero de enero de dos mil cinco",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.0,
+      "noise_snr_db": 20.0,
+      "sha256": "7c2a171107ea80a520ab06fd37e4c04c3ab9d4870aaa0bbd9bf31c81b6c4890d",
+      "duration_ms": 2124
+    },
+    {
+      "id": "fecha-03",
+      "category": "fecha_nacimiento",
+      "text": "dos de diciembre de mil novecientos ochenta y ocho",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.1,
+      "noise_snr_db": null,
+      "sha256": "8900d1ff06b0c00d1188e11840ad70833f031a45b6f91d6dab17b147480586e9",
+      "duration_ms": 3111
+    },
+    {
+      "id": "fecha-04",
+      "category": "fecha_nacimiento",
+      "text": "veintiocho de noviembre de dos mil uno",
+      "voice": "es_ES-sharvard-medium",
+      "speaker_id": 0,
+      "length_scale": 1.0,
+      "noise_snr_db": null,
+      "sha256": "469da16e097c746300fcb72997934ebd965ccf543ab69c40bebcc89b8ff6a5d3",
+      "duration_ms": 2124
+    },
+    {
+      "id": "servicio-01",
+      "category": "servicio",
+      "text": "limpieza dental",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.0,
+      "noise_snr_db": null,
+      "sha256": "1560d1e8334db411e87aee0da2ca463cf1e41fbe3d6355b4e2e9c0c182dadf68",
+      "duration_ms": 1428
+    },
+    {
+      "id": "servicio-02",
+      "category": "servicio",
+      "text": "endodoncia unirradicular",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.0,
+      "noise_snr_db": null,
+      "sha256": "2a727f91a37367dcd5c0fcaf878c287817220d77dda67a657728cc04dc7cb10e",
+      "duration_ms": 1857
+    },
+    {
+      "id": "servicio-03",
+      "category": "servicio",
+      "text": "valoración de ortodoncia",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.0,
+      "noise_snr_db": null,
+      "sha256": "b2d6fb56e3f195d58a9dfd4cb50d8d458f6eb328d69196104078949628933dba",
+      "duration_ms": 1822
+    },
+    {
+      "id": "servicio-04",
+      "category": "servicio",
+      "text": "blanqueamiento en consultorio",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 0.9,
+      "noise_snr_db": null,
+      "sha256": "a76f23fb8138fb4ec113f3d32a771e2ddc8b4fe7f28257d6d931901ce8810d0c",
+      "duration_ms": 1869
+    },
+    {
+      "id": "servicio-05",
+      "category": "servicio",
+      "text": "consulta de valoración",
+      "voice": "es_ES-sharvard-medium",
+      "speaker_id": 1,
+      "length_scale": 1.0,
+      "noise_snr_db": null,
+      "sha256": "e8f4152e19432b11a6fce53933c3ce896257099d26ca95d445af2ff477c2b3e0",
+      "duration_ms": 1242
+    },
+    {
+      "id": "cita-01",
+      "category": "cita",
+      "text": "mi cita es el dos de diciembre a las diez de la mañana",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.0,
+      "noise_snr_db": null,
+      "sha256": "94e021a5a7267b6893dd126f7364f63b8f1b3136de938e2ee824a22878005206",
+      "duration_ms": 2623
+    },
+    {
+      "id": "cita-02",
+      "category": "cita",
+      "text": "el nueve de diciembre a las tres de la tarde",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.0,
+      "noise_snr_db": null,
+      "sha256": "d30740c84415459c9a166e2d7ddf31274d84d37cc682e23a00310bc6a3c3da50",
+      "duration_ms": 2414
+    },
+    {
+      "id": "cita-03",
+      "category": "cita",
+      "text": "el lunes a las ocho y media",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.0,
+      "noise_snr_db": null,
+      "sha256": "0e5434e152d841d9137f7f0e3ec06a2ddb6204cffb27c3e2721bee532e9eadd5",
+      "duration_ms": 1938
+    },
+    {
+      "id": "confirmacion-01",
+      "category": "confirmacion",
+      "text": "sí, es correcto",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.0,
+      "noise_snr_db": null,
+      "sha256": "538660de60ab2c03b011d9faaaa53231f57ded181325bc2bf13a518816694727",
+      "duration_ms": 1428
+    },
+    {
+      "id": "confirmacion-02",
+      "category": "confirmacion",
+      "text": "no, cámbielo por favor",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.0,
+      "noise_snr_db": null,
+      "sha256": "eb4eddebf14ebc4b94089a159c17f4b7e8acdf985ae2ac5d9a12fbc64b8af401",
+      "duration_ms": 1555
+    },
+    {
+      "id": "confirmacion-03",
+      "category": "confirmacion",
+      "text": "sí, confirmo la cita",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.0,
+      "noise_snr_db": null,
+      "sha256": "9d0c1318b219ba2b55b04911dc28bb0ca36deebb8874c4d8db1902f2f125b178",
+      "duration_ms": 1602
+    },
+    {
+      "id": "info-01",
+      "category": "info",
+      "text": "abren de lunes a viernes de ocho a siete",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.0,
+      "noise_snr_db": null,
+      "sha256": "0cb6b7b21bf12dece56dbff69cd32bba3105a11a95705432b52e498bd50015ac",
+      "duration_ms": 2612
+    },
+    {
+      "id": "info-02",
+      "category": "info",
+      "text": "la sede Urdesa está en la avenida ficticia",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.0,
+      "noise_snr_db": null,
+      "sha256": "8d23b245ff08a8cc5078a8fdefa46b5e34fe4ff1e6988d59cb4e7fee2284b89c",
+      "duration_ms": 2426
+    },
+    {
+      "id": "info-03",
+      "category": "info",
+      "text": "aceptan tarjetas y efectivo",
+      "voice": "es_ES-davefx-medium",
+      "speaker_id": null,
+      "length_scale": 1.0,
+      "noise_snr_db": null,
+      "sha256": "7221e03985ea6f41009447191e7cd895e166572e376c530fb202d7d8211800fe",
+      "duration_ms": 1973
+    }
+  ]
+}

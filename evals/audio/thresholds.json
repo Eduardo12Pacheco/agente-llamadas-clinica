@@ -1,0 +1,33 @@
+{
+  "schema": "clinic-voice.audio-thresholds/v1",
+  "model": "small",
+  "overall_wer": 0.39,
+  "categories": [
+    {
+      "category": "cedula",
+      "wer": 0.94
+    },
+    {
+      "category": "cita",
+      "wer": 0.0
+    },
+    {
+      "category": "confirmacion",
+      "wer": 0.21
+    },
+    {
+      "category": "fecha_nacimiento",
+      "wer": 0.27
+    },
+    {
+      "category": "info",
+      "wer": 0.06
+    },
+    {
+      "category": "servicio",
+      "wer": 0.38
+    }
+  ],
+  "cedula_exact_min": 0.75,
+  "ceiling_met": false
+}
