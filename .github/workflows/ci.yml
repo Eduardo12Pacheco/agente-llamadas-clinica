@@ -93,6 +93,59 @@ jobs:
       - name: pip-audit
         run: uvx --from pip-audit==2.10.1 pip-audit -r audit.txt --disable-pip --no-deps
 
+  eval:
+    name: Text evaluation suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.9"
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Run the fake-model text suite
+        run: uv run clinic-voice eval --model fake --out evals/reports --name fake-ci
+      - name: Upload report
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: eval-report
+          path: evals/reports/fake-ci.json
+          retention-days: 7
+
+  audio:
+    name: Audio round-trip suite (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.9"
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Install the isolated Piper sidecar
+        run: uv run clinic-voice tts install
+      - name: Start the Piper sidecar
+        run: |
+          uv run clinic-voice tts serve > /tmp/piper.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:22030/info > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/piper.log
+          exit 1
+      - name: Run the audio suite against the committed thresholds
+        run: CLINIC_STT_MODEL=small uv run clinic-voice eval --audio --out evals/reports --name audio-base
+      - name: Stop the Piper sidecar
+        if: always()
+        run: fuser -k 22030/tcp || true
+
+
   ui-e2e:
     name: UI end-to-end
     runs-on: ubuntu-latest
