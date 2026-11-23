@@ -61,6 +61,39 @@ EMERGENCY_PROTOCOL = (
     "dientes, llame de inmediato a nuestra línea de emergencias +593 99 000 0911."
 )
 
+
+# --- graph / deterministic nodes (T8) --------------------------------------
+FLOW_STUB = "Este flujo aún no está disponible."
+GRAPH_BUDGET_FALLBACK = (
+    "No pude completar la gestión en este intento. ¿Desea que le comunique con recepción?"
+)
+GUARDRAIL_INJECTION = (
+    "Solo puedo ayudarle con información y citas de la clínica. ¿En qué le puedo ayudar?"
+)
+GUARDRAIL_ABUSE = (
+    "Entiendo que la situación es difícil. Estoy aquí para ayudarle con su cita. "
+    "¿Le parece si continuamos con calma?"
+)
+GUARDRAIL_OFF_TOPIC = (
+    "Con gusto le ayudo con temas de la clínica dental. ¿Desea consultar horarios, "
+    "servicios o agendar una cita?"
+)
+GUARDRAIL_REDIRECT = "Solo puedo ayudarle con información y citas de la clínica."
+GUARDRAIL_MEDICAL_OFFER = "¿Desea que le agende una consulta de valoración?"
+NOTICE_INTERRUPTED = "El paciente interrumpió la respuesta anterior."
+NOTICE_INTERRUPTED_COMMITTED = "Se completó la acción solicitada antes de la interrupción."
+NOTICE_PENDING_REQUEST = "El paciente quiere usar la herramienta {tool}."
+BOOKING_CONFIRMED = (
+    "Listo. Su cita quedó agendada: {service} con {practitioner} en la sede {branch}, "
+    "{date} a {time}."
+)
+BOOKING_RESCHEDULED = (
+    "Listo. Su cita quedó reprogramada: {service} con {practitioner} en la sede {branch}, "
+    "{date} a {time}."
+)
+BOOKING_CANCELLED = "Listo. Su cita quedó cancelada."
+PATIENT_REGISTERED = "Listo. Su registro quedó completo."
+
 # --- tool-facing errors ----------------------------------------------------
 ERROR_UNKNOWN_SERVICE = "No encontré ese servicio en la clínica."
 ERROR_UNKNOWN_APPOINTMENT = "No encontré esa cita."
@@ -68,6 +101,9 @@ ERROR_INVALID_DATE = "La fecha indicada no es válida."
 ERROR_INVALID_DATETIME = "La fecha y hora indicadas no son válidas."
 
 __all__ = [
+    "BOOKING_CANCELLED",
+    "BOOKING_CONFIRMED",
+    "BOOKING_RESCHEDULED",
     "CLINIC_NAME",
     "CONFIRMATION_SUFFIX",
     "EMERGENCY_PROTOCOL",
@@ -75,6 +111,13 @@ __all__ = [
     "ERROR_INVALID_DATETIME",
     "ERROR_UNKNOWN_APPOINTMENT",
     "ERROR_UNKNOWN_SERVICE",
+    "FLOW_STUB",
+    "GRAPH_BUDGET_FALLBACK",
+    "GUARDRAIL_ABUSE",
+    "GUARDRAIL_INJECTION",
+    "GUARDRAIL_MEDICAL_OFFER",
+    "GUARDRAIL_OFF_TOPIC",
+    "GUARDRAIL_REDIRECT",
     "IDENTITY_CEDULA_PROMPT",
     "IDENTITY_CEDULA_READBACK",
     "IDENTITY_DOB_PROMPT",
@@ -82,6 +125,10 @@ __all__ = [
     "IDENTITY_FAILED",
     "IDENTITY_LOCKED",
     "IDENTITY_VERIFIED",
+    "NOTICE_INTERRUPTED",
+    "NOTICE_INTERRUPTED_COMMITTED",
+    "NOTICE_PENDING_REQUEST",
+    "PATIENT_REGISTERED",
     "READBACK_BOOK",
     "READBACK_CANCEL",
     "READBACK_CANCEL_LATE",
