@@ -41,3 +41,10 @@ eval-report.json
 Thumbs.db
 .idea/
 .vscode/
+
+# UI build and test output (T17, A2.9)
+ui/*.tsbuildinfo
+ui/test-results/
+ui/playwright-report/
+ui/e2e/.auth/
+ui/e2e/.tmp-home/
