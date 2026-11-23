@@ -7,6 +7,7 @@ concrete adapters.
 
 from __future__ import annotations
 
+import secrets
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,8 +19,19 @@ from clinic_voice_agent.adapters.embeddings.openai import OpenAIEmbedder
 from clinic_voice_agent.adapters.llm.fake import FakeChatModelPort, load_script
 from clinic_voice_agent.adapters.llm.ollama import OllamaChatModelPort
 from clinic_voice_agent.adapters.llm.openai import OpenAIChatModelPort
+from clinic_voice_agent.adapters.persistence.audit import SqliteAuditLog
+from clinic_voice_agent.adapters.persistence.repositories import (
+    AppointmentRepository,
+    ApprovalRepository,
+    AttemptRepository,
+    CallRepository,
+    PatientRepository,
+    TicketRepository,
+)
+from clinic_voice_agent.adapters.persistence.secrets import FileSecretStore
 from clinic_voice_agent.adapters.vectorstore.sqlite_vec_index import KnowledgeIndex
 from clinic_voice_agent.application.ports import (
+    AuditLogPort,
     ChatModelPort,
     EmbeddingPort,
     KnowledgeSearchPort,
@@ -27,7 +39,17 @@ from clinic_voice_agent.application.ports import (
 )
 from clinic_voice_agent.application.rag.ingest import IngestSummary, ingest_kb
 from clinic_voice_agent.application.rag.retriever import HybridKnowledgeSearch
+from clinic_voice_agent.application.services import ServiceBundle
+from clinic_voice_agent.application.services.approvals import ApprovalService
+from clinic_voice_agent.application.services.booking import BookingService
+from clinic_voice_agent.application.services.calls import CallService
+from clinic_voice_agent.application.services.handoff import HandoffService
+from clinic_voice_agent.application.services.identity import IdentityService
+from clinic_voice_agent.application.services.patients import PatientService
+from clinic_voice_agent.application.services.privacy import PrivacyService
+from clinic_voice_agent.application.services.scheduling import SchedulingService
 from clinic_voice_agent.config import Settings
+from clinic_voice_agent.domain.clock import Clock
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +136,64 @@ async def build_knowledge(
     )
 
 
+def _identity_salt(settings: Settings, secret_store: SecretStore | None) -> str:
+    if settings.identity_salt is not None:
+        return settings.identity_salt.get_secret_value()
+    store = secret_store or FileSecretStore(settings.secrets_path)
+    existing = store.get("identity_salt")
+    if existing:
+        return existing
+    generated = secrets.token_hex(16)
+    store.set("identity_salt", generated)
+    return generated
+
+
+def build_services(
+    engine: Engine,
+    clock: Clock,
+    settings: Settings,
+    *,
+    audit: AuditLogPort | None = None,
+    secret_store: SecretStore | None = None,
+) -> ServiceBundle:
+    """Wire repositories and application services around one SQLite engine."""
+    resolved_audit = audit or SqliteAuditLog(engine, clock=clock)
+    patients = PatientRepository(engine)
+    appointments = AppointmentRepository(engine)
+    tickets = TicketRepository(engine)
+    approvals = ApprovalRepository(engine)
+    calls = CallRepository(engine)
+    attempts = AttemptRepository(engine)
+    identity = IdentityService(
+        patients,
+        attempts,
+        resolved_audit,
+        salt=_identity_salt(settings, secret_store),
+        allow_synthetic=settings.synthetic_data,
+    )
+    return ServiceBundle(
+        patients=patients,
+        appointments=appointments,
+        tickets=tickets,
+        approvals_repo=approvals,
+        calls_repo=calls,
+        attempts=attempts,
+        audit=resolved_audit,
+        clock=clock,
+        identity=identity,
+        scheduling=SchedulingService(appointments, clock),
+        booking=BookingService(patients, appointments, resolved_audit, clock),
+        registration=PatientService(
+            patients, resolved_audit, clock, allow_synthetic=settings.synthetic_data
+        ),
+        handoff=HandoffService(tickets, resolved_audit, clock),
+        approvals=ApprovalService(approvals, resolved_audit, clock),
+        calls=CallService(calls, resolved_audit, clock),
+        privacy=PrivacyService(patients, resolved_audit, clock),
+        allow_synthetic=settings.synthetic_data,
+    )
+
+
 def resource_kb_root() -> Path:
     """Filesystem location of the bundled knowledge base (source checkouts)."""
     from importlib.resources import files  # noqa: PLC0415 - cheap, avoids import cost
@@ -126,5 +206,6 @@ __all__ = [
     "build_chat_model",
     "build_embedder",
     "build_knowledge",
+    "build_services",
     "resource_kb_root",
 ]
