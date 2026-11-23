@@ -17,6 +17,7 @@ ADR_FILES = (
     "0000-template.md",
     "0001-langgraph-over-plain-chains.md",
     "0002-policy-as-code-and-custom-tool-executor.md",
+    "0003-packaging-strategy.md",
 )
 
 

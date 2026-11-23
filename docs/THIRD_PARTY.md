@@ -53,14 +53,59 @@ separados).
 | huggingface-hub | 2.4.0 | https://pypi.org/project/huggingface-hub/ | Apache-2.0 | |
 | hf-xet | 1.8.0 | https://pypi.org/project/hf-xet/ | Apache-2.0 | |
 | fsspec | 2026.9.0 | https://pypi.org/project/fsspec/ | BSD-3-Clause | |
-| PyAV (FFmpeg compilado, enlazado dinámico) | 19.0.2 | https://pypi.org/project/av/ | BSD-3-Clause; FFmpeg LGPL-2.1-or-later | |
+| av | 19.0.2 | https://pypi.org/project/av/ | BSD-3-Clause; PyAV incluye FFmpeg LGPL-2.1-or-later enlazado dinámicamente | |
 | Whisper `tiny/base/small/medium` (Systran) | revisiones en `stt-models.lock.json` | https://huggingface.co/Systran | MIT | ver lock |
 | Whisper `large-v3-turbo-ct2` (deepdml) | revisión en `stt-models.lock.json` | https://huggingface.co/deepdml/faster-whisper-large-v3-turbo-ct2 | MIT | ver lock |
 | Piper (motor, proceso separado) | piper-tts 1.8.0 | https://github.com/OHF-Voice/piper1-gpl | GPL-3.0-or-later (nunca se enlaza ni se empaqueta) | |
-| Voz Piper `es_ES-davefx-medium` | e9c8a39 | https://huggingface.co/rhasspy/piper-voices | dataset CC0 (cadena davefx <- rdh) | ver `voices.lock.json` |
-| Voz Piper `es_ES-sharvard-medium` | e9c8a39 | https://huggingface.co/rhasspy/piper-voices | dataset CC BY 3.0 (atribución), base hifi_tts_92 CC BY 4.0 | ver `voices.lock.json` |
+| Voz Piper `es_ES-davefx-medium` | e9c8a39 | https://huggingface.co/rhasspy/piper-voices | dataset CC0 (cadena davefx <- rdh) | `d2c9224e122321aac3c33343957fff4d0f465226cb74c66b0f520ca3f8c0dd07` (onnx); `7d82d069eccca0f87963bd23c33166fe1ef6d24a6b231543931bfe692397f256` (json); `2d55d0d84100cde9d9ed88866c2625c89d333a45507d88aa8bae40f6de94c134` (MODEL_CARD) |
+| Voz Piper `es_ES-sharvard-medium` | e9c8a39 | https://huggingface.co/rhasspy/piper-voices | dataset CC BY 3.0 (atribución), base hifi_tts_92 CC BY 4.0 | `234dc4cf0fdb53ccb76b9b2c4d7ef1330364762674c1b78c1b62d8608c528a54` (onnx); `c3d92a576c2fb5ac5120c9feeb6dd09e6577a564e20c75b91981ee1ceb441a90` (json); `05d80690fb21967f301e69a86c61b3c2320002f941a0d7f9423c805ae653b59f` (MODEL_CARD) |
 | Asterisk (contenedor, proceso separado) | 22.8-cert5 | https://downloads.asterisk.org/pub/telephony/certified-asterisk/ | GPL-2.0 con excepción OpenSSL (nunca se enlaza ni se empaqueta) | tarball `f4aaae8028b3c20220022f4ae515ae813f62f295b790ccc038a25d81e9f96404` |
 | `andrius/asterisk` (imagen inspeccionada, no usada en la build final) | 22.8-cert5_debian-trixie | https://hub.docker.com/r/andrius/asterisk | MIT (builder) | digest `sha256:3f23a6b7b86ace8c69ef8bde03587d76798a1dcc8d880424b7602353122a355f` |
+
+
+## Interfaz web (runtime)
+
+| Nombre | Versión | URL | Licencia | SHA-256 |
+|---|---|---|---|---|
+| react | 19.3.1 | https://www.npmjs.com/package/react | MIT | |
+| react-dom | 19.3.1 | https://www.npmjs.com/package/react-dom | MIT | |
+| react-router-dom | 7.18.6 | https://www.npmjs.com/package/react-router-dom | MIT | |
+| @tanstack/react-query | 5.108.3 | https://www.npmjs.com/package/@tanstack/react-query | MIT | |
+| recharts | 3.11.0 | https://www.npmjs.com/package/recharts | MIT | |
+| lucide-react | 1.77.0 | https://www.npmjs.com/package/lucide-react | ISC | |
+| cmdk | 1.1.1 | https://www.npmjs.com/package/cmdk | MIT | |
+| clsx | 2.1.1 | https://www.npmjs.com/package/clsx | MIT | |
+| @radix-ui/react-dialog | 1.3.1 | https://www.npmjs.com/package/@radix-ui/react-dialog | MIT | |
+| @radix-ui/react-dropdown-menu | 2.2.1 | https://www.npmjs.com/package/@radix-ui/react-dropdown-menu | MIT | |
+| @radix-ui/react-popover | 1.3.1 | https://www.npmjs.com/package/@radix-ui/react-popover | MIT | |
+| @radix-ui/react-scroll-area | 1.4.0 | https://www.npmjs.com/package/@radix-ui/react-scroll-area | MIT | |
+| @radix-ui/react-select | 2.4.1 | https://www.npmjs.com/package/@radix-ui/react-select | MIT | |
+| @radix-ui/react-switch | 1.4.1 | https://www.npmjs.com/package/@radix-ui/react-switch | MIT | |
+| @radix-ui/react-tabs | 1.2.1 | https://www.npmjs.com/package/@radix-ui/react-tabs | MIT | |
+| @radix-ui/react-toast | 1.3.1 | https://www.npmjs.com/package/@radix-ui/react-toast | MIT | |
+| @radix-ui/react-tooltip | 1.4.1 | https://www.npmjs.com/package/@radix-ui/react-tooltip | MIT | |
+| @radix-ui/react-visually-hidden | 1.2.13 | https://www.npmjs.com/package/@radix-ui/react-visually-hidden | MIT | |
+| @fontsource-variable/inter | 5.3.0 | https://www.npmjs.com/package/@fontsource-variable/inter | OFL-1.1 | |
+| @fontsource/jetbrains-mono | 5.3.0 | https://www.npmjs.com/package/@fontsource/jetbrains-mono | OFL-1.1 | |
+| Inter Variable (fuente) | 5.3.0 | https://fonts.google.com/specimen/Inter | SIL Open Font License 1.1 | |
+| JetBrains Mono (fuente) | 5.3.0 | https://www.jetbrains.com/lp/mono/ | SIL Open Font License 1.1 | |
+
+Las dos fuentes se empaquetan localmente con `@fontsource`; no hay CDN ni peticiones de fuentes
+en tiempo de ejecución.
+
+## Herramientas de compilación y empaquetado
+
+| Nombre | Versión | URL | Licencia | SHA-256 |
+|---|---|---|---|---|
+| Node.js | 24 LTS | https://nodejs.org/ | MIT | |
+| pnpm | 12.21.0 | https://pnpm.io/ | MIT | |
+| Vite | 8.3.8 | https://www.npmjs.com/package/vite | MIT | |
+| TypeScript | 6.0.3 | https://www.npmjs.com/package/typescript | Apache-2.0 | |
+| Tailwind CSS | 4.3.5 | https://www.npmjs.com/package/tailwindcss | MIT | |
+| PyInstaller | 6.22.3 | https://pypi.org/project/pyinstaller/ | GPL-2.0-or-later con excepción del bootloader (solo build, nunca en el bundle) | |
+| pyinstaller-hooks-contrib | 2026.10 | https://pypi.org/project/pyinstaller-hooks-contrib/ | Apache-2.0 / GPL-2.0 (solo build) | |
+| git-cliff | 2.12.0 | https://github.com/orhun/git-cliff | MIT OR Apache-2.0 | |
+| GitHub Actions | tags fijados en `.github/workflows/` | https://github.com/features/actions | MIT | |
 
 
 ## Asterisk
