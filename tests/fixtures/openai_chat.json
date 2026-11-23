@@ -1,0 +1,14 @@
+{
+  "id": "chatcmpl-demo",
+  "object": "chat.completion",
+  "created": 1795000000,
+  "model": "gpt-demo",
+  "choices": [
+    {
+      "index": 0,
+      "message": {"role": "assistant", "content": "La limpieza dental cuesta cuarenta dólares."},
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {"prompt_tokens": 12, "completion_tokens": 8, "total_tokens": 20}
+}

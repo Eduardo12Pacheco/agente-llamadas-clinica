@@ -6,25 +6,46 @@ that the application layer never depends on SQLAlchemy, Alembic or argon2.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping, Sequence
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Protocol
 
+from langchain_core.language_models import LanguageModelInput
+from langchain_core.messages import AIMessage
+from langchain_core.runnables import Runnable
+from langchain_core.tools import BaseTool
+
+from clinic_voice_agent.domain.clock import Clock
 from clinic_voice_agent.domain.models import (
     AppointmentChangeRecord,
     AppointmentRecord,
     ApprovalRecord,
     AuditRow,
+    CallInfo,
     CallRecord,
     CallTurnRecord,
     ChainStatus,
+    ChannelKind,
     EvalRunRecord,
+    Event,
+    InboundEvent,
+    KbHit,
+    ModelInfo,
+    ModelStatus,
     PatientRecord,
+    PcmAudio,
     SessionRecord,
     SettingRecord,
+    SttHints,
+    SttInfo,
     TicketRecord,
     TraceRecord,
+    Transcript,
+    TtsInfo,
+    TtsStatus,
     UserRecord,
+    VoiceSpec,
 )
 
 
@@ -230,3 +251,123 @@ class SettingsStore(Protocol):
     def all(self) -> dict[str, Any]: ...
 
     def record(self, key: str) -> SettingRecord | None: ...
+
+
+class ChatModelPort(Protocol):
+    """Chat model factory already bound to the tool catalogue (D5, S39)."""
+
+    def build(self, tools: Sequence[BaseTool]) -> Runnable[LanguageModelInput, AIMessage]: ...
+
+    def describe(self) -> ModelInfo: ...
+
+    async def healthcheck(self) -> ModelStatus: ...
+
+
+class EmbeddingPort(Protocol):
+    """Embedding adapter used by the hybrid knowledge index (D24)."""
+
+    dim: int
+
+    async def embed(self, texts: Sequence[str]) -> list[list[float]]: ...
+
+
+class SttPort(Protocol):
+    """Speech-to-text adapter (S25)."""
+
+    async def transcribe(
+        self, pcm16_16k: bytes, *, hints: SttHints | None = None
+    ) -> Transcript: ...
+
+    def describe(self) -> SttInfo: ...
+
+    async def warmup(self) -> None: ...
+
+
+class TtsPort(Protocol):
+    """Text-to-speech adapter; Piper is reached over HTTP only (S26)."""
+
+    async def synthesize(self, text: str, *, voice: VoiceSpec | None = None) -> PcmAudio: ...
+
+    async def healthcheck(self) -> TtsStatus: ...
+
+    def describe(self) -> TtsInfo: ...
+
+
+class VadPort(Protocol):
+    """Voice activity detector: one probability per 512-sample window (S22)."""
+
+    def feed(self, pcm16_16k: bytes) -> list[float]: ...
+
+    def reset(self) -> None: ...
+
+
+class TelephonyPort(Protocol):
+    """Wire channel contract shared by every telephony adapter (S30)."""
+
+    channel: ChannelKind
+    wire_sample_rate: int
+    supports_dtmf: bool
+
+    async def start(self) -> CallInfo: ...
+
+    def inbound(self) -> AsyncIterator[InboundEvent]: ...
+
+    async def send_audio(self, frame_pcm16: bytes) -> None: ...
+
+    async def clear_playback(self) -> None: ...
+
+    async def transfer(self, target: str) -> bool: ...
+
+    async def hangup(self, reason: str) -> None: ...
+
+    async def aclose(self) -> None: ...
+
+
+class RecorderPort(Protocol):
+    """Two-channel call recorder (D21)."""
+
+    def open(self, call_id: str) -> None: ...
+
+    def write(self, *, caller: bytes | None, agent: bytes | None) -> None: ...
+
+    def close(self) -> Path | None: ...
+
+
+class KnowledgeSearchPort(Protocol):
+    """Patient-facing or operator-facing knowledge search (S37)."""
+
+    async def search(self, query: str, k: int = 4) -> list[KbHit]: ...
+
+
+class EventBus(Protocol):
+    """In-process realtime event bus with replay (D27)."""
+
+    def emit(self, type: str, call_id: str | None, data: Mapping[str, Any]) -> int: ...
+
+    def subscribe(self, call_id: str | None, last_event_id: int | None) -> AsyncIterator[Event]: ...
+
+
+__all__ = [
+    "AppointmentRepository",
+    "AttemptRepository",
+    "AuditLogPort",
+    "CallRepository",
+    "ChatModelPort",
+    "Clock",
+    "EmbeddingPort",
+    "EvalRunRepository",
+    "EventBus",
+    "KnowledgeSearchPort",
+    "PatientRepository",
+    "RecorderPort",
+    "SecretStore",
+    "SessionRepository",
+    "SettingsStore",
+    "SttPort",
+    "TelephonyPort",
+    "TicketRepository",
+    "TraceRepository",
+    "TtsPort",
+    "UserRepository",
+    "VadPort",
+]

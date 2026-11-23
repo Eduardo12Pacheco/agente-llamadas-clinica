@@ -292,3 +292,150 @@ class SettingRecord:
     value: Any
     updated_by: str
     updated_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class ModelInfo:
+    """Non-secret description of the configured chat model (D5, S39)."""
+
+    provider: str
+    model: str
+    base_url: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ModelStatus:
+    """Result of a chat model health check."""
+
+    ok: bool
+    detail: str = ""
+    latency_ms: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class SttHints:
+    """Per-utterance hints passed to the STT adapter."""
+
+    hotwords: tuple[str, ...] = ()
+    language: str = "es"
+
+
+@dataclass(frozen=True, slots=True)
+class Transcript:
+    """The text recognized in one caller utterance (S25)."""
+
+    text: str
+    avg_logprob: float = 0.0
+    no_speech_prob: float = 0.0
+    duration_ms: int = 0
+    elapsed_ms: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class SttInfo:
+    """Description of the configured STT model."""
+
+    provider: str
+    model: str
+    device: str = "cpu"
+    compute: str = "int8"
+    loaded: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class VoiceSpec:
+    """Optional per-request TTS voice override."""
+
+    name: str
+    speaker_id: int | None = None
+    length_scale: float = 1.0
+
+
+@dataclass(frozen=True, slots=True)
+class PcmAudio:
+    """Mono PCM16 little-endian audio at a known sample rate."""
+
+    pcm16: bytes
+    sample_rate: int
+
+
+@dataclass(frozen=True, slots=True)
+class TtsInfo:
+    """Description of the configured TTS engine."""
+
+    engine: str
+    voice: str
+    base_url: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class TtsStatus:
+    """Result of a TTS sidecar health check."""
+
+    ok: bool
+    detail: str = ""
+    latency_ms: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class KbHit:
+    """One knowledge-base hit returned by the hybrid retriever (D24)."""
+
+    doc_id: str
+    title: str
+    heading: str
+    text: str
+    score: float
+    confidence: float
+
+
+@dataclass(frozen=True, slots=True)
+class CallInfo:
+    """Metadata returned when a telephony channel accepts a call."""
+
+    call_id: str
+    channel: ChannelKind
+    caller_label: str
+    started_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class AudioIn:
+    """A 20 ms inbound audio frame at the channel wire rate."""
+
+    pcm16: bytes
+
+
+@dataclass(frozen=True, slots=True)
+class DtmfIn:
+    """A DTMF digit typed by the caller."""
+
+    digit: str
+
+
+@dataclass(frozen=True, slots=True)
+class HangupIn:
+    """The caller hung up or the channel reached end of stream."""
+
+    reason: str = "hangup"
+
+
+@dataclass(frozen=True, slots=True)
+class TextIn:
+    """A text message injected by a text fallback or a scripted caller."""
+
+    text: str
+
+
+InboundEvent = AudioIn | DtmfIn | HangupIn | TextIn
+
+
+@dataclass(frozen=True, slots=True)
+class Event:
+    """One realtime event published on the in-process event bus (D27)."""
+
+    id: int
+    ts: datetime
+    type: str
+    call_id: str | None
+    data: Mapping[str, Any]
