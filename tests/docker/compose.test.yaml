@@ -1,0 +1,8 @@
+# Test-only override: zero-config demo with fake models (A2.6, T22).
+services:
+  app:
+    command: ["clinic-voice", "serve", "--demo", "--host", "0.0.0.0", "--no-open"]
+    environment:
+      CLINIC_ADMIN_PASSWORD: test-only
+      CLINIC_LLM_PROVIDER: fake
+      CLINIC_SIP_ENABLED: "false"

@@ -79,8 +79,11 @@ dev = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/clinic_voice_agent"]
+# The built SPA is git-ignored but must travel inside the wheel (T22, D31).
+artifacts = ["src/clinic_voice_agent/web/static/**"]
 
 [tool.hatch.build.targets.sdist]
+artifacts = ["src/clinic_voice_agent/web/static/**"]
 include = [
   "/src/clinic_voice_agent",
   "/tests",

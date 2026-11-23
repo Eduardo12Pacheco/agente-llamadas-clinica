@@ -1,7 +1,43 @@
-# Compose bundle for the local clinic voice product (T15; app/ollama in T22).
+# Compose bundle for the local clinic voice product (T15 SIP/TTS, T22 app/ollama).
+# Project name is fixed so parallel portfolio repositories never collide.
 name: agente-llamadas-clinica
 
 services:
+  app:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+    command:
+      - sh
+      - -c
+      - >-
+        clinic-voice seed --demo-users --write-credentials /data/demo-credentials.json
+        && exec clinic-voice serve --host 0.0.0.0 --no-open
+    ports:
+      - "127.0.0.1:22005:22005"
+    environment:
+      CLINIC_HOME: /data
+      CLINIC_HOST: 0.0.0.0
+      CLINIC_TTS_URL: http://tts:5000
+      CLINIC_OLLAMA_URL: http://ollama:11434
+      CLINIC_LLM_PROVIDER: ${CLINIC_LLM_PROVIDER:-ollama}
+      CLINIC_ADMIN_PASSWORD: ${CLINIC_ADMIN_PASSWORD:?set it in .env}
+      CLINIC_SIP_ENABLED: ${CLINIC_SIP_ENABLED:-true}
+      CLINIC_AUDIOSOCKET_HOST: 0.0.0.0
+      AMI_HOST: asterisk
+    volumes:
+      - data:/data
+    depends_on:
+      tts:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:22005/api/v1/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
   tts:
     build:
       context: ./docker/tts
@@ -15,6 +51,28 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+  ollama:
+    profiles: ["ollama"]
+    image: ollama/ollama:0.40.16@sha256:910d0d8107b538fb0894e63163eb195de0cc7aefcbc666dc62d3b18f71124592
+    ports:
+      - "127.0.0.1:22010:11434"
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    # GPU is optional. Uncomment on a host with the NVIDIA container toolkit.
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
 
   asterisk:
     profiles: ["sip"]
@@ -31,7 +89,7 @@ services:
       SIP_PASSWORD_300: ${SIP_PASSWORD_300:-}
       AMI_SECRET: ${AMI_SECRET:-}
       AMI_PORT: ${AMI_PORT:-5038}
-      AUDIOSOCKET_TARGET: ${AUDIOSOCKET_TARGET:-host.docker.internal:22040}
+      AUDIOSOCKET_TARGET: ${AUDIOSOCKET_TARGET:-app:22040}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:
@@ -42,4 +100,6 @@ services:
       start_period: 20s
 
 volumes:
+  data:
   voices:
+  ollama:

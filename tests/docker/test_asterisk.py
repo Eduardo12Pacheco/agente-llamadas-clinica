@@ -36,6 +36,7 @@ AMI_PORT = 22050
 
 pytestmark = [
     pytest.mark.docker,
+    pytest.mark.timeout(1800),
     pytest.mark.skipif(shutil.which("docker") is None, reason="docker is not installed"),
 ]
 
