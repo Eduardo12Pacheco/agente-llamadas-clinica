@@ -397,8 +397,6 @@ class PolicyGate:
 
     @staticmethod
     def _verified(ctx: GateContext) -> bool:
-        if IdentityPolicy.is_locked(ctx.identity, ctx.now):
-            return False
         return IdentityPolicy.is_verified(ctx.identity, ctx.now) or ctx.identity.just_registered
 
     @staticmethod

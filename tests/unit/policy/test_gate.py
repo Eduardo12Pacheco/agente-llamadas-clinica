@@ -18,8 +18,10 @@ from clinic_voice_agent.domain.policy.gate import (
     GateContext,
     PolicyGate,
     canonical_hash,
+    readback_text,
 )
 from clinic_voice_agent.domain.policy.risk import RiskFacts
+from clinic_voice_agent.domain.policy.tools import TOOL_CATALOG
 
 NOW = DEMO_NOW
 GATE = PolicyGate()
@@ -227,6 +229,63 @@ def test_missing_required_argument_is_invalid() -> None:
     assert decision.kind is DecisionKind.INVALID_ARGS
     assert decision.reason_code == "invalid_args"
     assert "start_at" in decision.llm_message
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        {"service": "LIM", "date_from": 123, "date_to": "2026-12-05"},
+        {"service": "LIM", "date_from": "2026-12-01", "date_to": "no-es-fecha"},
+        {"service": "LIM", "date_from": "2026-12-01", "date_to": "2026-12-05", "branch": 7},
+    ],
+)
+def test_invalid_date_or_branch_values_are_rejected(args: dict[str, Any]) -> None:
+    decision = GATE.evaluate(
+        call("find_available_slots", args),
+        context(),
+    )
+    assert decision.kind is DecisionKind.INVALID_ARGS
+
+
+def test_invalid_start_at_is_rejected() -> None:
+    args = {**BOOK_ARGS, "start_at": "mañana"}
+    decision = GATE.evaluate(
+        call("book_appointment", args),
+        context(identity=verified_state(), confirmed_hash=canonical_hash("book_appointment", args)),
+    )
+    assert decision.kind is DecisionKind.INVALID_ARGS
+    assert "ISO 8601" in decision.llm_message
+
+
+def test_invalid_cedula_type_is_rejected() -> None:
+    args = {**REGISTER_ARGS, "cedula": 2801234564}
+    decision = GATE.evaluate(
+        call("register_patient", args),
+        context(confirmed_hash=canonical_hash("register_patient", args)),
+    )
+    assert decision.kind is DecisionKind.INVALID_ARGS
+
+
+def test_readback_falls_back_for_unknown_service_and_practitioner() -> None:
+    args = {
+        "service": "ZZZ",
+        "branch": "URD",
+        "start_at": "2026-12-02T10:00:00-05:00",
+        "practitioner_id": "D99",
+    }
+    decision = GATE.evaluate(
+        call("book_appointment", args),
+        context(identity=verified_state()),
+    )
+    assert decision.kind is DecisionKind.NEEDS_CONFIRMATION
+    assert decision.readback is not None
+    assert "ZZZ" in decision.readback
+    assert "D99" in decision.readback
+
+
+def test_readback_helpers_accept_non_strings() -> None:
+    assert "123" in readback_text(TOOL_CATALOG["book_appointment"], {"service": 123})
+    assert "789" in readback_text(TOOL_CATALOG["cancel_appointment"], {"appointment_id": 789})
 
 
 def test_unknown_branch_is_invalid() -> None:

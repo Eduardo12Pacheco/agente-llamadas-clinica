@@ -58,6 +58,15 @@ def test_hash_cedula_normalizes_spaced_input() -> None:
     assert normalize_cedula(CEDULA) == CEDULA
 
 
+def test_verified_without_timestamps_is_not_trusted() -> None:
+    state = IdentityState(status=IdentityStatus.VERIFIED)
+    assert IdentityPolicy.is_verified(state, DEMO_NOW) is False
+
+
+def test_locked_state_without_expiry_is_locked() -> None:
+    assert IdentityPolicy.is_locked(IdentityState(status=IdentityStatus.LOCKED), DEMO_NOW) is True
+
+
 def test_anonymous_state_has_no_clearance() -> None:
     state = IdentityState()
     assert IdentityPolicy.is_verified(state, DEMO_NOW) is False
@@ -154,6 +163,20 @@ def test_a_guardian_accesses_only_the_minor_and_not_their_own_data() -> None:
 
 def test_anonymous_cannot_access_any_patient() -> None:
     assert IdentityPolicy.can_access(IdentityState(), "P0001") is False
+
+
+def test_mark_registered_marks_the_caller_as_just_registered() -> None:
+    state = IdentityState(status=IdentityStatus.COLLECTING_DOB)
+    registered = IdentityPolicy.mark_registered(state, patient_id="P0001", now=DEMO_NOW)
+    assert registered.status == IdentityStatus.VERIFIED
+    assert registered.just_registered is True
+    assert registered.patient_id == "P0001"
+
+
+def test_lock_enters_the_locked_state_with_an_expiry() -> None:
+    locked = IdentityPolicy.lock(IdentityState(), DEMO_NOW)
+    assert locked.status == IdentityStatus.LOCKED
+    assert locked.locked_until == DEMO_NOW + LOCK_DURATION
 
 
 def test_mark_verified_sets_state_and_clears_lock() -> None:
