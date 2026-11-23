@@ -104,6 +104,11 @@
       },
       "ApprovalOut": {
         "properties": {
+          "call_active": {
+            "default": false,
+            "title": "Call Active",
+            "type": "boolean"
+          },
           "call_id": {
             "title": "Call Id",
             "type": "string"
@@ -165,6 +170,28 @@
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "patient_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Id"
+          },
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name"
           },
           "requested_at": {
             "format": "date-time",
@@ -694,6 +721,61 @@
         "title": "ClinicalOut",
         "type": "object"
       },
+      "EvalResultOut": {
+        "properties": {
+          "failures": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Failures",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "identity_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identity Status"
+          },
+          "passed": {
+            "default": false,
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "replies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Replies",
+            "type": "array"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "tools_called": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tools Called",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "EvalResultOut",
+        "type": "object"
+      },
       "EvalRunAccepted": {
         "properties": {
           "run_id": {
@@ -731,6 +813,13 @@
               }
             ],
             "title": "Report Path"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/EvalResultOut"
+            },
+            "title": "Results",
+            "type": "array"
           },
           "started_at": {
             "format": "date-time",
@@ -984,6 +1073,62 @@
         "title": "PatientDetailOut",
         "type": "object"
       },
+      "PolicyToolOut": {
+        "properties": {
+          "approval": {
+            "title": "Approval",
+            "type": "boolean"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "readback": {
+            "title": "Readback",
+            "type": "boolean"
+          },
+          "requires_verified": {
+            "title": "Requires Verified",
+            "type": "boolean"
+          },
+          "risk": {
+            "title": "Risk",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "purpose",
+          "requires_verified",
+          "risk",
+          "approval",
+          "readback"
+        ],
+        "title": "PolicyToolOut",
+        "type": "object"
+      },
+      "PrivacyEraseOut": {
+        "properties": {
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "patient_id": {
+            "title": "Patient Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patient_id"
+        ],
+        "title": "PrivacyEraseOut",
+        "type": "object"
+      },
       "ReadyOut": {
         "properties": {
           "db": {
@@ -1035,6 +1180,39 @@
           "api_key"
         ],
         "title": "SecretUpdateRequest",
+        "type": "object"
+      },
+      "SeedOut": {
+        "properties": {
+          "appointments": {
+            "title": "Appointments",
+            "type": "integer"
+          },
+          "clinical_records": {
+            "title": "Clinical Records",
+            "type": "integer"
+          },
+          "minors": {
+            "title": "Minors",
+            "type": "integer"
+          },
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "patients": {
+            "title": "Patients",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "patients",
+          "appointments",
+          "minors",
+          "clinical_records"
+        ],
+        "title": "SeedOut",
         "type": "object"
       },
       "ServiceStatusOut": {
@@ -1385,6 +1563,28 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/seed": {
+      "post": {
+        "description": "Run the idempotent demo seed and audit the operation (admin only).",
+        "operationId": "seed_data_api_v1_admin_seed_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Seed Data",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/appointments": {
       "get": {
         "description": "List P2 appointment fields in a date range (operators only).",
@@ -2405,6 +2605,75 @@
         "summary": "Get Patient",
         "tags": [
           "patients"
+        ]
+      }
+    },
+    "/api/v1/policy/tools": {
+      "get": {
+        "description": "Return the deterministic tool permission table (any logged-in role).",
+        "operationId": "list_policy_tools_api_v1_policy_tools_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PolicyToolOut"
+                  },
+                  "title": "Response List Policy Tools Api V1 Policy Tools Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Policy Tools",
+        "tags": [
+          "policy"
+        ]
+      }
+    },
+    "/api/v1/privacy/erase/{patient_id}": {
+      "post": {
+        "description": "Anonymize P1-P3 data through the same service as ``privacy erase``.",
+        "operationId": "erase_patient_api_v1_privacy_erase__patient_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyEraseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Erase Patient",
+        "tags": [
+          "admin"
         ]
       }
     },
