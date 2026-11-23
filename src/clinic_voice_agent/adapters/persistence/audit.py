@@ -61,6 +61,8 @@ class AuditEvent(StrEnum):
     CALL_RECORDING_STARTED = "call.recording_started"
     CALL_RECORDING_DECLINED = "call.recording_declined"
     PRIVACY_RECORDING_PURGED = "privacy.recording_purged"
+    PRIVACY_RECORDING_ERASED = "privacy.recording_erased"
+    RECORDING_ACCESSED = "recording.accessed"
     PRIVACY_ERASED = "privacy.erased"
     PATIENT_REGISTERED = "patient.registered"
     DATA_SEEDED = "data.seeded"

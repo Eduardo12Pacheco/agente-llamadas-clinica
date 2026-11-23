@@ -158,6 +158,12 @@ async def get_recording(call_id: str, auth: AuthDep, state: StateDep) -> FileRes
     path = (root / Path(call.recording_path).name).resolve()
     if path.parent != root or not path.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="recording not available")
+    state.services.audit.append(
+        event="recording.accessed",
+        actor=auth.user.username,
+        call_id=call_id,
+        payload={"file": path.name},
+    )
     return FileResponse(path, media_type="audio/wav", filename=path.name)
 
 

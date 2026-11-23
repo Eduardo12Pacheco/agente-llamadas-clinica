@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import time
 
+from sqlalchemy import text
+
 from clinic_voice_agent.domain.models import TraceRecord
 from tests.unit.api.conftest import pending_approval
 
@@ -248,6 +250,14 @@ def test_recording_is_served_only_to_clinical_roles(api, call_row) -> None:
     assert served.status_code == 200
     assert served.headers["content-type"].startswith("audio/wav")
     assert served.content == b"RIFF....WAVE"
+    with api.engine.connect() as connection:
+        events = [
+            row[0]
+            for row in connection.execute(
+                text("select event from audit_events order by seq desc limit 50")
+            )
+        ]
+    assert "recording.accessed" in events
 
     path.unlink()
     assert api.client.get(f"/api/v1/calls/{call_id}/recording").status_code == 404

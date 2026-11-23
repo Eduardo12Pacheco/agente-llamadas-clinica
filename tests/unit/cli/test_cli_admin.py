@@ -134,3 +134,33 @@ def test_recordings_purge_uses_the_injected_clock(tmp_home: Path, monkeypatch) -
     result = admin_module.recordings_purge_command()
     assert result == 0
     assert not recording.exists()
+
+
+def test_privacy_erase_deletes_recordings_and_keeps_the_chain_valid(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    assert _invoke(home, "seed").exit_code == 0
+    from clinic_voice_agent.domain.clock import OffsetClock  # noqa: PLC0415
+
+    settings = Settings(home=home, demo=True, embed_provider="fake", synthetic_data=True)
+    clock = OffsetClock(DEMO_NOW)
+    bundle: ServiceBundle = build_services(make_engine(home), clock, settings)
+    bundle.calls.start(call_id="CALL-ERASE", channel="wav")
+    bundle.calls_repo.update("CALL-ERASE", patient_id="P0001", recording_path="CALL-ERASE.wav")
+    recording = settings.recordings_dir / "CALL-ERASE.wav"
+    recording.write_bytes(b"RIFF")
+    bundle.calls.end("CALL-ERASE", reason="hangup")
+
+    result = _invoke(home, "privacy", "erase", "P0001", "--yes")
+    assert result.exit_code == 0, result.output
+    assert not recording.exists()
+    assert bundle.calls_repo.get("CALL-ERASE").recording_path is None  # type: ignore[union-attr]
+    engine = make_engine(home)
+    with engine.connect() as connection:
+        events = [
+            row[0]
+            for row in connection.execute(
+                text("select event from audit_events order by seq desc limit 50")
+            )
+        ]
+    assert "privacy.recording_erased" in events
+    assert _invoke(home, "audit", "verify").exit_code == 0

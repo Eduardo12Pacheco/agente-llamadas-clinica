@@ -277,7 +277,13 @@ def build_services(
         handoff=HandoffService(tickets, resolved_audit, clock),
         approvals=ApprovalService(approvals, resolved_audit, clock),
         calls=CallService(calls, resolved_audit, clock),
-        privacy=PrivacyService(patients, resolved_audit, clock),
+        privacy=PrivacyService(
+            patients,
+            resolved_audit,
+            clock,
+            calls=calls,
+            recordings_dir=settings.recordings_dir,
+        ),
         allow_synthetic=settings.synthetic_data,
     )
 
