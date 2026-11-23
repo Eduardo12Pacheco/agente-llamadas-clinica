@@ -40,6 +40,11 @@ dependencies = [
   "sqlite-vec==0.1.9",
   "numpy==2.5.5",
   "onnxruntime==1.32.0",
+  "faster-whisper==1.2.1",
+  "ctranslate2==4.9.1",
+  "tokenizers==0.23.3",
+  "huggingface-hub==2.4.0",
+  "av==19.0.2",
 ]
 
 [project.scripts]
@@ -127,5 +132,5 @@ exclude_lines = [
 ]
 
 [[tool.mypy.overrides]]
-module = ["onnxruntime", "onnxruntime.*"]
+module = ["onnxruntime", "onnxruntime.*", "ctranslate2", "faster_whisper", "sounddevice"]
 ignore_missing_imports = true

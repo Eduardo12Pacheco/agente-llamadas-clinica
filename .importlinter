@@ -29,6 +29,8 @@ forbidden_modules =
     aiosqlite
     sqlite_vec
     onnxruntime
+    faster_whisper
+    ctranslate2
 
 [importlinter:contract:application-frameworks]
 name: Application layer: no persistence frameworks
