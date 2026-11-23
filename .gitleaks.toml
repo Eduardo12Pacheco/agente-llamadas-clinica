@@ -1,0 +1,12 @@
+# Gitleaks configuration for the portfolio repository.
+# The default rules are kept; the allowlist only removes three verified
+# false positives where scenario ids / metric keys look like generic secrets.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Scenario identifiers and metric column names, not credentials"
+regexes = [
+  '''cancelar-menos-24h''',
+  '''latency_p95_ms''',
+]
