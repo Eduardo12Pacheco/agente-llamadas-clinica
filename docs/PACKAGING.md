@@ -2,7 +2,8 @@
 
 Este documento describe cómo se construye y se instala `clinic-voice` en las cinco formas del
 contrato de distribución: SDK, CLI, API + SPA, paquetes de sistema y contenedores. Todo el
-contenido es local: no se requiere ninguna cuenta ni clave obligatoria.
+contenido es local: no se requiere ninguna cuenta ni clave obligatoria. Si algo falla, consulte
+[`TROUBLESHOOTING.md`](TROUBLESHOOTING.md).
 
 ## 1. Desde el código fuente (la ruta que siempre funciona)
 
@@ -121,7 +122,17 @@ Nunca se publica una release si los bundles o los instaladores fallan en su sist
 En este repositorio privado, GitHub Actions puede estar bloqueado por facturación; en ese caso se
 verifica todo localmente y la release queda pendiente, sin inventar resultados.
 
-## 7. Limitaciones honestas
+## 7. Estado de la entrega
+
+La versión `0.1.0` todavía no está etiquetada: los jobs de GitHub Actions no arrancan por el
+bloqueo de facturación de la cuenta, y el bundle de Windows/macOS solo puede construirse en sus
+runners. Por eso `README.md` presenta primero la ruta desde el código fuente y marca las rutas de
+instalador, `uv tool` desde la release y Compose como «disponible cuando exista la release
+v0.1.0». Los artefactos locales verificados son el wheel, el bundle Linux y el
+`docker compose config`; los tres pasan sus pruebas. Esta sección se actualizará cuando exista el
+tag y los assets verificados.
+
+## 8. Limitaciones honestas
 
 - Los bundles PyInstaller son grandes (incluyen `onnxruntime`, `ctranslate2` y `faster-whisper`).
 - No se distribuyen ruedas CUDA: el GPU es opcional y las bibliotecas de CUDA/cuDNN las instala

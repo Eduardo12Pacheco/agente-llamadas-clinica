@@ -588,9 +588,29 @@ def render_demo_markdown(engine: Any) -> str:
         "# Datos de demostración — Clínica Dental Ceibo\n\n"
         "Datos 100 % sintéticos, generados con la semilla `20261122` y el reloj de "
         "demostración `2026-12-01 09:00 America/Guayaquil`. Ninguna persona real "
-        "está representada aquí.\n\n"
+        "está representada aquí. Los pacientes P0001-P0008 existen para demostrar "
+        "aprobaciones, reprogramaciones, reservas, representantes legales y bloqueos; "
+        "el resto del conjunto se genera con el mismo reloj.\n\n"
+        "## Cómo usar la demo\n\n"
+        "```bash\n"
+        "uv run clinic-voice seed --demo-users\n"
+        "uv run clinic-voice chat --demo\n"
+        "uv run clinic-voice serve --demo\n"
+        "```\n\n"
+        "`serve --demo` imprime la ruta de `demo-credentials.json`; léala para entrar como "
+        "`recepcion`, `clinician` o `admin` (las contraseñas nunca se muestran en la consola). "
+        "`--demo` es una repetición guiada con LLM, STT y TTS falsos: para una conversación real "
+        "hacen falta Ollama, `clinic-voice tts install` y un `serve` sin `--demo` (ver "
+        "[`README.md`](../README.md) y [`PACKAGING.md`](PACKAGING.md)).\n\n"
+        "## Pacientes de referencia\n\n"
     )
-    return header + render_demo_rows(engine) + "\n"
+    footer = (
+        "\n\nLos datos se regeneran de forma determinista con "
+        "`uv run python -m clinic_voice_agent.adapters.persistence.seed --write-doc "
+        "docs/DEMO.md` sobre un `CLINIC_HOME` vacío; una prueba falla si esta tabla se desvía "
+        "de la base sembrada.\n"
+    )
+    return header + render_demo_rows(engine) + footer
 
 
 def main(argv: Sequence[str] | None = None) -> int:
