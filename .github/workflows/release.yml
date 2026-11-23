@@ -1,0 +1,206 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag or version to publish (for example v0.1.0)
+        required: true
+        default: v0.1.0
+      dry_run:
+        description: Build and verify the assets without creating a release
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  wheel:
+    name: Wheel and sdist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: "12.21.0"
+          run_install: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.9"
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Install UI dependencies and build
+        run: |
+          pnpm --dir ui install --frozen-lockfile
+          pnpm --dir ui build
+      - name: Build wheel and sdist
+        run: uv build
+      - name: Verify the wheel ships the console
+        run: unzip -l dist/*.whl | grep -q "clinic_voice_agent/web/static/index.html"
+      - name: Upload Python distributions
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: python-dist
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+          retention-days: 7
+
+  bundle:
+    name: Bundle (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: "12.21.0"
+          run_install: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.9"
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Install UI dependencies and build
+        run: |
+          pnpm --dir ui install --frozen-lockfile
+          pnpm --dir ui build
+      - name: Build the onedir bundle
+        run: uv run pyinstaller packaging/clinic_voice.spec --noconfirm
+      - name: Smoke-test the bundle (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: bash packaging/smoke.sh dist/clinic-voice
+      - name: Smoke-test the bundle (Windows)
+        if: runner.os == 'Windows'
+        run: pwsh -NoProfile -File packaging/smoke.ps1 -BundleDir dist/clinic-voice
+      - name: Package the bundle (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          VERSION="$(uv run python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")"
+          tar -C dist -czf "dist/clinic-voice-${VERSION}-linux-x64.tar.gz" clinic-voice
+      - name: Package the bundle (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          VERSION="$(uv run python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")"
+          tar -C dist -czf "dist/clinic-voice-${VERSION}-macos-arm64.tar.gz" clinic-voice
+      - name: Package the bundle (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = uv run python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])"
+          Compress-Archive -Path dist/clinic-voice -DestinationPath "dist/clinic-voice-$version-windows-x64.zip"
+      - name: Upload the bundle
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: bundle-${{ matrix.os }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          retention-days: 7
+
+  compose-bundle:
+    name: Compose bundle
+    needs: wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: python-dist
+          path: dist
+      - name: Zip the compose bundle with the wheel
+        run: |
+          VERSION="$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")"
+          zip -r "agente-llamadas-clinica-${VERSION}-compose.zip" \
+            compose.yaml .env.example docker docs/PACKAGING.md dist/*.whl
+      - name: Upload the compose bundle
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: compose-bundle
+          path: agente-llamadas-clinica-*-compose.zip
+          retention-days: 7
+
+  release:
+    name: Publish the release
+    needs: [wheel, bundle, compose-bundle]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: release
+          merge-multiple: true
+      - name: Collect assets, launchers and SHA256SUMS
+        run: |
+          cp install.sh install.ps1 release/
+          cd release
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum ./*.whl ./*.tar.gz ./*.zip > SHA256SUMS
+          else
+            shasum -a 256 ./*.whl ./*.tar.gz ./*.zip > SHA256SUMS
+          fi
+          test -s SHA256SUMS
+      - name: Generate the changelog
+        id: git-cliff
+        uses: orhun/git-cliff-action@v4.9.1
+        with:
+          config: cliff.toml
+          args: --latest --strip header
+      - name: Upload SHA256SUMS for dry runs
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-assets
+          path: release
+          retention-days: 7
+      - name: Create the GitHub release
+        if: github.event_name == 'push' || inputs.dry_run != true
+        uses: softprops/action-gh-release@v3.0.4
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: ${{ inputs.tag || github.ref_name }}
+          body: ${{ steps.git-cliff.outputs.content }}
+          fail_on_unmatched_files: true
+          files: |
+            release/*.whl
+            release/*.tar.gz
+            release/*.zip
+            release/SHA256SUMS
+            release/install.sh
+            release/install.ps1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
