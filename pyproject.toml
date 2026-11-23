@@ -1,0 +1,106 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agente-llamadas-clinica"
+version = "0.1.0.dev0"
+description = "Receptionist voice agent for the fictional Clinica Dental Ceibo (portfolio demo)."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { file = "LICENSE" }
+authors = [{ name = "Eduardo Pacheco" }]
+keywords = ["ai-agents", "langgraph", "voice", "rag", "fastapi", "portfolio"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Typing :: Typed",
+]
+dependencies = [
+  "typer>=0.29,<1",
+  "rich>=15,<16",
+  "pydantic>=2.14,<3",
+  "pydantic-settings>=2.16,<3",
+  "platformdirs>=4.14,<5",
+  "structlog>=26.1,<27",
+  "pyyaml>=6.0.4,<7",
+  "tzdata>=2026.6",
+]
+
+[project.scripts]
+clinic-voice = "clinic_voice_agent.adapters.cli.main:app"
+
+[dependency-groups]
+dev = [
+  "pytest>=9.2",
+  "pytest-cov>=7.1",
+  "pytest-asyncio>=1.5",
+  "pytest-timeout>=2.4",
+  "hypothesis>=6.170",
+  "ruff>=0.17.6",
+  "mypy>=2.4.1",
+  "import-linter>=2.17",
+  "pip-audit>=2.10.1",
+  "types-PyYAML",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/clinic_voice_agent"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src/clinic_voice_agent",
+  "/tests",
+  "/README.md",
+  "/README.en.md",
+  "/LICENSE",
+  "/CHANGELOG.md",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PL", "RUF", "S", "C4", "PT", "TID", "ASYNC"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "S106"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra --strict-markers --timeout=60"
+markers = [
+  "integration",
+  "e2e",
+  "docker",
+  "audio",
+  "slow",
+  "hardware",
+  "network",
+]
+
+[tool.coverage.run]
+source = ["clinic_voice_agent"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_lines = [
+  "pragma: no cover",
+  "if TYPE_CHECKING:",
+  "if __name__ == .__main__.:",
+]

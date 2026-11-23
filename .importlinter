@@ -1,0 +1,22 @@
+[importlinter]
+root_package = clinic_voice_agent
+include_external_packages = true
+
+[importlinter:contract:hexagonal-layers]
+name = Hexagonal layers: adapters -> application -> domain
+type = layers
+layers =
+    clinic_voice_agent.adapters
+    clinic_voice_agent.application
+    clinic_voice_agent.domain
+
+[importlinter:contract:pure-domain]
+name = Domain is pure: no framework imports
+type = forbidden
+source_modules =
+    clinic_voice_agent.domain
+forbidden_modules =
+    pydantic
+    typer
+    yaml
+    structlog

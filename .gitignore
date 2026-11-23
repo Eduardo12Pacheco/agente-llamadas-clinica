@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Build and test caches
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+junit.xml
+
+# Local runtime data
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+!.env.example
+
+# Node / UI
+node_modules/
+ui/dist/
+src/clinic_voice_agent/web/static/
+
+# Packaging artefacts
+*.spec.bak
+*.wav.tmp
+eval-report.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,9 @@
+* text=auto eol=lf
+
+*.wav binary
+*.onnx binary
+*.png binary
+*.jpg binary
+*.gif binary
+*.pdf binary
+uv.lock text eol=lf
