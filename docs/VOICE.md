@@ -111,6 +111,9 @@ La segunda es exactamente la que espera `piper.http_server --data-dir`: contiene
 
 ## Problemas frecuentes
 
+Si el síntoma no aparece aquí, consulte [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) y ejecute
+`clinic-voice doctor` antes de cambiar la configuración.
+
 | Síntoma | Causa probable | Solución |
 |---|---|---|
 | `tts say` devuelve código 3 | sidecar no iniciado | `clinic-voice tts serve` o `docker compose --profile tts up tts` |

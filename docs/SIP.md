@@ -7,6 +7,9 @@ al operador humano usa **AMI** (`Redirect`) a la extensión 300.
 
 > Clínica ficticia con datos sintéticos — demostración de portafolio.
 
+Si un paso no funciona, la tabla de la sección 10 y [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md)
+recogen los fallos de NAT, registro y audio.
+
 ## Requisitos
 
 - Docker Engine 24+ y Docker Compose v2.
