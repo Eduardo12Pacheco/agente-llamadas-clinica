@@ -217,6 +217,7 @@ def test_two_utterances_back_to_back() -> None:
     assert events == [SpeechStarted(speech_ms=192)]
     second = push(detector, [0.1] * 22)
     assert isinstance(second[-1], Utterance)
+    assert len(second[-1].pcm) == 12 * 640
 
 
 def test_reset_clears_active_turn_and_state() -> None:

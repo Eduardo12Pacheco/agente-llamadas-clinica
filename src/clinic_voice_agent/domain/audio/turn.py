@@ -138,6 +138,7 @@ class TurnDetector:
         self._reset_turn()
 
     def _reset_turn(self) -> None:
+        self._history.clear()
         self._active = False
         self._buffer: list[bytes] = []
         self._speech_ms = 0
