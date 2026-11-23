@@ -78,15 +78,15 @@ async def test_forbidden_argument_is_stripped(tmp_path) -> None:
     assert "P0002" not in str(tool_messages[0].content)
 
 
-async def test_unverified_appointments_route_to_the_identity_stub(tmp_path) -> None:
+async def test_unverified_appointments_start_the_identity_flow(tmp_path) -> None:
     env = make_graph_env(
         tmp_path,
         [{"tool_calls": [{"name": "get_my_appointments", "args": {}}]}],
     )
     result = await _run(env, "Quiero ver mis citas")
     assert result["gate_route"] == "identity"
-    assert result["reply"] == es_ec.FLOW_STUB
-    assert any(event.get("flow_stub") == "identity" for event in result["trace_events"])
+    assert result["reply"] == es_ec.IDENTITY_CEDULA_PROMPT
+    assert result["identity"]["status"] == "collecting_cedula"
     assert "policy.needs_identity" in _audit_events(env)
 
 

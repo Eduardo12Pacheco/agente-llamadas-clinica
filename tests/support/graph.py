@@ -16,7 +16,7 @@ from clinic_voice_agent.adapters.llm.fake import FakeChatModelPort
 from clinic_voice_agent.adapters.persistence.db import make_engine, upgrade_to_head
 from clinic_voice_agent.adapters.persistence.seed import seed_demo
 from clinic_voice_agent.application.graph.builder import build_graph
-from clinic_voice_agent.application.graph.context import CallRuntime
+from clinic_voice_agent.application.graph.context import CallRuntime, FilterValues
 from clinic_voice_agent.application.graph.prompts import SYSTEM_PROMPT
 from clinic_voice_agent.application.graph.state import initial_state
 from clinic_voice_agent.application.services import ServiceBundle
@@ -25,13 +25,16 @@ from clinic_voice_agent.application.tools.impl import ToolExecutor, ToolResult
 from clinic_voice_agent.application.trace import TraceRecorder
 from clinic_voice_agent.bootstrap import build_services
 from clinic_voice_agent.config import Settings
+from clinic_voice_agent.domain.clinic import (
+    CLINIC_EMAIL,
+    CLINIC_PHONE,
+    CLINIC_WEBSITE,
+    CLINIC_WHATSAPP,
+    EMERGENCY_PHONE,
+)
 from clinic_voice_agent.domain.clock import DEMO_NOW, FakeClock
 from clinic_voice_agent.domain.models import Classification
-from clinic_voice_agent.domain.policy.output_filter import (
-    AllowedValues,
-    ForbiddenValues,
-    OutputFilter,
-)
+from clinic_voice_agent.domain.policy.output_filter import OutputFilter
 
 
 class RecordingSink:
@@ -103,13 +106,14 @@ def make_graph_env(  # noqa: PLR0913 - test helper
     tools = build_tools()
     port = FakeChatModelPort(steps or [], delay_s=delay_s, strict=strict)
     trace = TraceRecorder("CALL-GRAPH", model="scripted-fake")
+    filter_state = FilterValues(
+        allowed={CLINIC_PHONE, CLINIC_WHATSAPP, CLINIC_EMAIL, CLINIC_WEBSITE, EMERGENCY_PHONE}
+        | set(allowed),
+        forbidden=set(forbidden),
+    )
 
     def filter_factory() -> OutputFilter:
-        return OutputFilter(
-            AllowedValues(frozenset(allowed)),
-            ForbiddenValues(frozenset(forbidden)),
-            SYSTEM_PROMPT,
-        )
+        return filter_state.build(SYSTEM_PROMPT)
 
     runtime = CallRuntime(
         services=bundle,
@@ -122,6 +126,7 @@ def make_graph_env(  # noqa: PLR0913 - test helper
         audit=bundle.audit,
         reply_sink=resolved_sink,
         tools=tools,
+        filter_state=filter_state,
     )
     graph = build_graph(lambda: runtime, InMemorySaver())
     return GraphEnv(
@@ -150,9 +155,36 @@ def new_call_state(
         turn_text=text,
         source=overrides.pop("source", "text"),
         turn_index=overrides.pop("turn_index", 0),
+        identity=overrides.pop("identity", None),
     )
     state.update(overrides)
     return state
+
+
+def next_turn_state(
+    text: str,
+    *,
+    call_id: str = "CALL-GRAPH",
+    turn_index: int,
+    source: str = "text",
+) -> dict[str, Any]:
+    """Build the input for a follow-up turn, preserving checkpointed state."""
+    return {
+        "call_id": call_id,
+        "turn_index": turn_index,
+        "turn_source": source,
+        "turn_text": text,
+        "turn_confidence": None,
+        "ended": False,
+    }
+
+
+class EmptyKnowledge:
+    """Knowledge port with no documents, for tests that do not exercise RAG."""
+
+    async def search(self, query: str, k: int = 4):
+        del query, k
+        return []
 
 
 class FakeToolExecutor:
@@ -173,9 +205,11 @@ class FakeToolExecutor:
 
 
 __all__ = [
+    "EmptyKnowledge",
     "FakeToolExecutor",
     "GraphEnv",
     "RecordingSink",
     "make_graph_env",
     "new_call_state",
+    "next_turn_state",
 ]
