@@ -42,6 +42,18 @@ separados).
 | flatbuffers | 25.12.19 | https://pypi.org/project/flatbuffers/ | Apache-2.0 | |
 | protobuf | 7.36.2 | https://pypi.org/project/protobuf/ | BSD-3-Clause | |
 | Silero VAD (modelo ONNX) | 6.2.3 | https://github.com/snakers4/silero-vad | MIT | `1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3` |
+| faster-whisper | 1.2.1 | https://github.com/SYSTRAN/faster-whisper | MIT | |
+| CTranslate2 | 4.9.1 | https://github.com/OpenNMT/CTranslate2 | MIT | |
+| tokenizers | 0.23.3 | https://pypi.org/project/tokenizers/ | Apache-2.0 | |
+| huggingface-hub | 2.4.0 | https://pypi.org/project/huggingface-hub/ | Apache-2.0 | |
+| hf-xet | 1.8.0 | https://pypi.org/project/hf-xet/ | Apache-2.0 | |
+| fsspec | 2026.9.0 | https://pypi.org/project/fsspec/ | BSD-3-Clause | |
+| PyAV (FFmpeg compilado, enlazado dinámico) | 19.0.2 | https://pypi.org/project/av/ | BSD-3-Clause; FFmpeg LGPL-2.1-or-later | |
+| Whisper `tiny/base/small/medium` (Systran) | revisiones en `stt-models.lock.json` | https://huggingface.co/Systran | MIT | ver lock |
+| Whisper `large-v3-turbo-ct2` (deepdml) | revisión en `stt-models.lock.json` | https://huggingface.co/deepdml/faster-whisper-large-v3-turbo-ct2 | MIT | ver lock |
+| Piper (motor, proceso separado) | piper-tts 1.8.0 | https://github.com/OHF-Voice/piper1-gpl | GPL-3.0-or-later (nunca se enlaza ni se empaqueta) | |
+| Voz Piper `es_ES-davefx-medium` | e9c8a39 | https://huggingface.co/rhasspy/piper-voices | dataset CC0 (cadena davefx <- rdh) | ver `voices.lock.json` |
+| Voz Piper `es_ES-sharvard-medium` | e9c8a39 | https://huggingface.co/rhasspy/piper-voices | dataset CC BY 3.0 (atribución), base hifi_tts_92 CC BY 4.0 | ver `voices.lock.json` |
 
 
 ## Silero VAD
