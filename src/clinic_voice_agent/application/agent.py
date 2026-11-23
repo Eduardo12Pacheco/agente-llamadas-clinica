@@ -44,7 +44,7 @@ from clinic_voice_agent.application.services.approvals import (
     ApprovalError,
     ApprovalNotFound,
 )
-from clinic_voice_agent.application.services.summary import CallSummaryInput, build_summary
+from clinic_voice_agent.application.services.summary import CallSummaryInput, SummaryService
 from clinic_voice_agent.application.tools.impl import ToolExecutor
 from clinic_voice_agent.application.trace import TraceRecorder
 from clinic_voice_agent.config import Settings
@@ -265,6 +265,10 @@ class ClinicVoiceAgent:
         self._knowledge_factory = knowledge_factory
         self._event_bus = event_bus
         self._tools = tuple(tools)
+        self._summary = SummaryService(
+            chat_model if settings.llm_provider != "fake" else None,
+            timeout_s=settings.llm_timeout_s,
+        )
         self._contexts: dict[str, _CallContext] = {}
         self._observers: dict[str, list[Callable[[CallEvent], None]]] = {}
         self._saver_cm: Any = None
@@ -387,6 +391,21 @@ class ClinicVoiceAgent:
         """Tell the next graph turn that the caller interrupted the previous reply."""
         context = self._require_call(call_id)
         context.pending_interrupted = {"spoken_prefix": spoken_prefix}
+
+    def note_recording(self, call_id: str, *, path: str | None, consent: bool | None) -> None:
+        """Persist the recording state of a call (P3, relative file name only)."""
+        changes: dict[str, Any] = {}
+        if path is not None:
+            changes["recording_path"] = path
+        if consent is not None:
+            changes["recording_consent"] = consent
+        if changes:
+            self._services.calls_repo.update(call_id, **changes)
+        self.publish_event(
+            "recording.state",
+            call_id,
+            {"active": path is not None, "consent": consent},
+        )
 
     def publish_event(self, type: str, call_id: str, data: Mapping[str, Any]) -> None:
         """Emit a typed event to observers and the optional realtime bus."""
@@ -591,7 +610,7 @@ class ClinicVoiceAgent:
 
         return _run_sync(run())
 
-    async def run_call(
+    async def run_call(  # noqa: PLR0913 - optional ports are test/CLI injection points
         self,
         telephony: Any,
         *,
@@ -599,8 +618,9 @@ class ClinicVoiceAgent:
         tts: Any = None,
         vad: Any = None,
         on_event: Callable[[CallEvent], None] | None = None,
+        recorder: Any = None,
     ) -> Any:
-        """Run a complete voice call over a telephony channel (S4, T13)."""
+        """Run a complete voice call over a telephony channel (S4, T13/T16)."""
         import importlib  # noqa: PLC0415 - avoids an adapters import at module load
 
         await self.start()
@@ -610,6 +630,11 @@ class ClinicVoiceAgent:
             stt = components.stt
             tts = components.tts
             vad = components.vad
+        if recorder is None and self.settings.recording_enabled:
+            recorder_module = importlib.import_module(
+                "clinic_voice_agent.adapters.audio.wav_recorder"
+            )
+            recorder = recorder_module.WavRecorder(self.settings.recordings_dir, clock=self._clock)
         session_module = importlib.import_module("clinic_voice_agent.application.voice.session")
         deps = session_module.CallDependencies(
             agent=self,
@@ -618,6 +643,7 @@ class ClinicVoiceAgent:
             vad=vad,
             clock=self._clock,
             settings=self.settings,
+            recorder=recorder,
         )
         session = session_module.CallSession(deps, telephony, on_event=on_event)
         return await session.run()
@@ -664,7 +690,10 @@ class ClinicVoiceAgent:
             else ()
         )
         tools = tuple(context.tools_used) if context is not None else _tools_from(values)
-        summary = build_summary(
+        output_filter = (
+            context.filter_state.build(self._prompt_text()) if context is not None else None
+        )
+        summary = await self._summary.summarize(
             CallSummaryInput(
                 intent=_last_caller_text(values),
                 tools_used=tools,
@@ -673,6 +702,7 @@ class ClinicVoiceAgent:
                 verified=patient is not None,
             ),
             now=self._clock.now(),
+            output_filter=output_filter,
         )
         self._services.calls.attach_summary(call_id, summary)
         raw_handoff = values.get("handoff")

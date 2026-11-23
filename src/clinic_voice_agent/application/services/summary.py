@@ -1,11 +1,16 @@
-"""Template post-call summaries limited to P0-P2 of the verified patient (S12, T7)."""
+"""Post-call summaries limited to P0-P2 of the verified patient (S12, T7/T16)."""
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from datetime import datetime
 
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+
+from clinic_voice_agent.application.ports import ChatModelPort
 from clinic_voice_agent.domain.models import AppointmentRecord, PatientRecord
+from clinic_voice_agent.domain.policy.output_filter import OutputFilter
 from clinic_voice_agent.domain.policy.redaction import mask_cedula
 from clinic_voice_agent.domain.speech.datetime_es import date_to_words, time_to_words
 from clinic_voice_agent.locale import es_ec
@@ -56,4 +61,65 @@ def build_summary(data: CallSummaryInput, *, now: datetime | None = None) -> str
     )
 
 
-__all__ = ["CallSummaryInput", "build_summary"]
+SUMMARY_SYSTEM_PROMPT = (
+    "Eres la recepción de Clínica Dental Ceibo. Redacta para el operador un resumen "
+    "breve de la llamada, en español de Ecuador y con un máximo de tres frases. "
+    "Usa solo los datos incluidos en el mensaje; no inventes diagnósticos, "
+    "alergias, tratamientos ni ningún dato clínico. No incluyas números de tarjeta "
+    "ni claves. Responde únicamente con el resumen."
+)
+
+
+class SummaryService:
+    """Summarize a finished call with the LLM, guarded and template-fallback."""
+
+    def __init__(self, model: ChatModelPort | None, *, timeout_s: float = 20.0) -> None:
+        if timeout_s <= 0:
+            raise ValueError("timeout_s must be positive")
+        self._model = model
+        self._timeout_s = timeout_s
+
+    async def summarize(
+        self,
+        data: CallSummaryInput,
+        *,
+        now: datetime | None = None,
+        output_filter: OutputFilter | None = None,
+    ) -> str:
+        """Return the operator summary; never raise and never leak P3/P4."""
+        template = build_summary(data, now=now)
+        if self._model is None or not data.verified:
+            return template
+        try:
+            model = self._model.build(())
+            response = await asyncio.wait_for(
+                model.ainvoke(self._messages(data, now=now)), timeout=self._timeout_s
+            )
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            return template
+        text = _content_text(getattr(response, "content", response)).strip()
+        if not text:
+            return template
+        if output_filter is not None and output_filter.check(text).blocked:
+            return template
+        return text
+
+    def _messages(self, data: CallSummaryInput, *, now: datetime | None) -> list[BaseMessage]:
+        facts = build_summary(data, now=now)
+        return [
+            SystemMessage(content=SUMMARY_SYSTEM_PROMPT),
+            HumanMessage(content=f"Datos verificados de la llamada:\n{facts}"),
+        ]
+
+
+def _content_text(content: object) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return " ".join(str(item) for item in content)
+    return str(content)
+
+
+__all__ = ["CallSummaryInput", "SummaryService", "build_summary"]

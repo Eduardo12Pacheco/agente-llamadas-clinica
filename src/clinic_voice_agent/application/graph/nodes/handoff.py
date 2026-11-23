@@ -10,7 +10,7 @@ from langgraph.runtime import Runtime
 from clinic_voice_agent.application.graph.context import CallRuntime, require_context
 from clinic_voice_agent.application.graph.routing import RISK_HANDOFF_THRESHOLD
 from clinic_voice_agent.application.graph.state import VoiceState, identity_from_dict
-from clinic_voice_agent.application.services.summary import CallSummaryInput, build_summary
+from clinic_voice_agent.application.services.summary import CallSummaryInput, SummaryService
 from clinic_voice_agent.application.trace import traced
 from clinic_voice_agent.domain.identity import IdentityStatus
 from clinic_voice_agent.domain.models import AppointmentRecord, PatientRecord
@@ -82,7 +82,10 @@ async def handoff_node(state: VoiceState, runtime: Runtime[CallRuntime]) -> dict
     reason = _reason(state)
     priority = "urgent" if reason in _URGENT_REASONS else "normal"
     patient, appointments = _subject(ctx, state)
-    summary = build_summary(
+    summary = await SummaryService(
+        ctx.chat_model if ctx.settings.llm_provider != "fake" else None,
+        timeout_s=ctx.settings.llm_timeout_s,
+    ).summarize(
         CallSummaryInput(
             intent=_last_human_text(state),
             tools_used=_tools_used(state),
@@ -91,6 +94,7 @@ async def handoff_node(state: VoiceState, runtime: Runtime[CallRuntime]) -> dict
             verified=patient is not None,
         ),
         now=ctx.clock.now(),
+        output_filter=ctx.filter_state.build("") if ctx.filter_state is not None else None,
     )
     raw_handoff = state.get("handoff")
     existing: dict[str, Any] = raw_handoff if isinstance(raw_handoff, dict) else {}
