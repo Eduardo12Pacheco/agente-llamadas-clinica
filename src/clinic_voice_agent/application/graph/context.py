@@ -23,7 +23,12 @@ from clinic_voice_agent.application.tools.impl import ToolExecutor
 from clinic_voice_agent.application.trace import TraceRecorder
 from clinic_voice_agent.config import Settings
 from clinic_voice_agent.domain.clock import Clock
-from clinic_voice_agent.domain.policy.output_filter import OutputFilter
+from clinic_voice_agent.domain.models import PatientRecord
+from clinic_voice_agent.domain.policy.output_filter import (
+    AllowedValues,
+    ForbiddenValues,
+    OutputFilter,
+)
 
 
 class ReplySink(Protocol):
@@ -42,6 +47,53 @@ RuntimeFactory = Callable[[], "CallRuntime"]
 
 class GraphRuntimeError(RuntimeError):
     """The graph was invoked without a usable runtime context."""
+
+
+@dataclass(slots=True)
+class FilterValues:
+    """Live allow/deny literals for the output filter (S8, T9).
+
+    The identity and read-back nodes add the caller's own values as they are
+    collected, so the filter can allow a legitimate read-back while still
+    blocking every other patient's data.
+    """
+
+    allowed: set[str] = field(default_factory=set)
+    forbidden: set[str] = field(default_factory=set)
+
+    def add_allowed(self, *values: str | None) -> None:
+        """Allow literals the current caller may legitimately hear."""
+        for value in values:
+            if value:
+                text = str(value).strip()
+                if text:
+                    self.allowed.add(text)
+                    self.forbidden.discard(text)
+
+    def allow_owner(self, patient: PatientRecord) -> None:
+        """Allow the verified owner's own P1 values and stop blocking them."""
+        self.add_allowed(
+            patient.full_name,
+            patient.cedula,
+            patient.phone,
+            patient.email or None,
+        )
+
+    def add_forbidden(self, *values: str | None) -> None:
+        """Block literals that must never reach a patient-facing reply."""
+        for value in values:
+            if value:
+                text = str(value).strip()
+                if text:
+                    self.forbidden.add(text)
+
+    def build(self, prompt_text: str) -> OutputFilter:
+        """Build an output filter reflecting the current literals."""
+        return OutputFilter(
+            AllowedValues(frozenset(self.allowed)),
+            ForbiddenValues(frozenset(self.forbidden)),
+            prompt_text,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +115,7 @@ class CallRuntime:
     # Built once per call: scripted models are stateful, so rebuilding the
     # runnable on every agent iteration would replay the same script step.
     model_cache: list[Any] = field(default_factory=list)
+    filter_state: FilterValues | None = None
 
 
 def require_context(runtime: object) -> CallRuntime:
@@ -76,6 +129,7 @@ def require_context(runtime: object) -> CallRuntime:
 __all__ = [
     "CallRuntime",
     "FilterFactory",
+    "FilterValues",
     "GraphRuntimeError",
     "ReplySink",
     "RuntimeFactory",
