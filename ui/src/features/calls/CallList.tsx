@@ -60,7 +60,7 @@ export function CallList({
   const now = useNow(calls.some((call) => call.status === "active"));
 
   return (
-    <div className="flex min-h-0 w-full flex-col border-r border-border bg-surface">
+    <div data-pane="call-list" className="flex min-h-0 w-full flex-col border-r border-border bg-surface">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-4">
         <h1 className="type-h2">{t("calls.title")}</h1>
         <div className="ml-auto flex rounded-sm border border-border p-0.5" role="tablist" aria-label={t("calls.title")}>
@@ -151,7 +151,7 @@ export function CallList({
                     <Avatar name={call.patient_name} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
-                        <span className="truncate type-small font-medium">
+                        <span className="truncate type-small font-medium" title={call.patient_name ?? t("calls.unknownCaller")}>
                           {call.patient_name ?? t("calls.unknownCaller")}
                         </span>
                         {active ? <LiveDot label={t("calls.liveNow")} /> : null}
@@ -161,7 +161,7 @@ export function CallList({
                       </span>
                       <span className="mt-1 flex items-center gap-2">
                         <StatusBadge status={call.status} />
-                        <span className="truncate type-caption text-muted">{call.last_text ?? "—"}</span>
+                        <span className="truncate type-caption text-muted" title={call.last_text ?? "—"}>{call.last_text ?? "—"}</span>
                       </span>
                     </span>
                     <span className="sr-only">{formatTime(call.started_at)}</span>

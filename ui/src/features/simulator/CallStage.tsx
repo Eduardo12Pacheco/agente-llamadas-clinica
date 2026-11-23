@@ -104,11 +104,11 @@ export function CallStage({
           : null;
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col">
-      <header className="flex min-h-14 items-center justify-between gap-3 border-b border-border px-6 py-2">
+    <section data-pane="call-stage" className="flex min-h-0 flex-1 flex-col">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-6">
         <div className="min-w-0">
           <h1 className="type-h1 truncate">{t("sim.title")}</h1>
-          <p className="type-small text-muted">
+          <p className="truncate type-small text-muted">
             {scenarioLabel ? t("sim.scenarioRunning", { title: scenarioLabel }) : t("sim.subtitle")}
           </p>
         </div>

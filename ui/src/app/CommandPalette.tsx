@@ -49,7 +49,7 @@ export function CommandPalette({
       onOpenChange={onOpenChange}
       label={t("command.title")}
       aria-label={t("command.title")}
-      className="fixed left-1/2 top-24 z-50 w-[calc(100%-32px)] max-w-[560px] -translate-x-1/2 overflow-hidden rounded-lg border border-border bg-surface shadow-pop"
+      contentClassName="fixed left-1/2 top-24 z-50 w-[calc(100%-32px)] max-w-[560px] -translate-x-1/2 overflow-hidden rounded-lg border border-border bg-surface shadow-pop"
       overlayClassName="fixed inset-0 z-40 bg-black/30"
     >
       <Command.Input

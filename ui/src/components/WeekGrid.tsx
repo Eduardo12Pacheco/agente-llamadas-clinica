@@ -219,7 +219,7 @@ export function WeekGrid({
                   >
                     <span className="block truncate font-medium">{appointment.title}</span>
                     {appointment.height >= 32 && appointment.subtitle ? (
-                      <span className="block truncate opacity-80">{appointment.subtitle}</span>
+                      <span className="block truncate">{appointment.subtitle}</span>
                     ) : null}
                   </button>
                 ))}

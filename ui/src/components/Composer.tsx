@@ -29,7 +29,7 @@ export function Composer({
   };
 
   return (
-    <div className="flex items-end gap-2 border-t border-border p-3">
+    <div role="group" className="flex items-end gap-2 border-t border-border p-3">
       <textarea
         value={value}
         onChange={(event) => setValue(event.target.value)}

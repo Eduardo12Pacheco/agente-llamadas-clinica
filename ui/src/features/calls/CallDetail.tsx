@@ -79,7 +79,7 @@ export function CallDetail({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-bg">
+    <div data-pane="call-detail" className="flex min-h-0 flex-1 flex-col bg-bg">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-surface px-4">
         <Button
           iconOnly
@@ -93,7 +93,7 @@ export function CallDetail({
         <Avatar name={patientName} />
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h2 className="truncate type-h3">{patientName ?? t("calls.unknownCaller")}</h2>
+            <h2 className="truncate type-h3" title={patientName ?? t("calls.unknownCaller")}>{patientName ?? t("calls.unknownCaller")}</h2>
             {call.verified ? <Badge tone="success">{t("calls.verified")}</Badge> : <Badge tone="warning">{t("calls.unverified")}</Badge>}
             <StatusBadge status={call.status} />
           </div>
@@ -120,15 +120,6 @@ export function CallDetail({
           >
             {t("calls.returnToAgent")}
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            iconOnly
-            aria-label={t("calls.contextOpen")}
-            tooltip={t("calls.contextOpen")}
-            icon={<PanelRight className="h-4 w-4" />}
-            onClick={onOpenContext}
-          />
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <Button
@@ -152,6 +143,13 @@ export function CallDetail({
                 <DropdownMenu.Item onSelect={download} className="flex h-8 cursor-pointer items-center gap-2 rounded-sm px-2 type-small outline-none data-[highlighted]:bg-surface-2">
                   <Download className="h-4 w-4" aria-hidden="true" />
                   {t("calls.downloadTranscript")}
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  onSelect={onOpenContext}
+                  className="flex h-8 cursor-pointer items-center gap-2 rounded-sm px-2 type-small outline-none data-[highlighted]:bg-surface-2"
+                >
+                  <PanelRight className="h-4 w-4" aria-hidden="true" />
+                  {t("calls.contextOpen")}
                 </DropdownMenu.Item>
                 <DropdownMenu.Item
                   onSelect={() => navigate("/trazas")}
