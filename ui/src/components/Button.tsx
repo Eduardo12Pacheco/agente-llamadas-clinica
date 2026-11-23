@@ -54,6 +54,7 @@ export function Button({
       ref={ref}
       type={type}
       disabled={disabled || loading}
+      data-variant={variant}
       aria-busy={loading || undefined}
       className={clsx(
         "relative inline-flex select-none items-center justify-center gap-2 rounded-sm transition-colors",

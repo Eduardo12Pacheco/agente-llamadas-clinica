@@ -8,6 +8,21 @@ export const queryKeys = {
   calls: (filters: Record<string, string | number | undefined>) => ["calls", filters] as const,
   call: (id: string) => ["call", id] as const,
   patient: (id: string, clinical: boolean) => ["patient", id, clinical] as const,
+  approvals: ["approvals", "pending"] as const,
+  appointments: (filters: Record<string, string | undefined>) =>
+    ["appointments", filters] as const,
+  audit: (filters: Record<string, string | number | undefined>) =>
+    ["audit", filters] as const,
+  auditVerify: ["audit", "verify"] as const,
+  traces: (filters: Record<string, string | number | undefined>) =>
+    ["traces", filters] as const,
+  trace: (id: number) => ["trace", id] as const,
+  evalLatest: ["eval", "latest"] as const,
+  evalHistory: ["eval", "history"] as const,
+  evalScenarios: ["eval", "scenarios"] as const,
+  policyTools: ["policy", "tools"] as const,
+  settings: ["settings"] as const,
+  sipStatus: ["sip", "status"] as const,
 };
 
 export function createQueryClient(): QueryClient {

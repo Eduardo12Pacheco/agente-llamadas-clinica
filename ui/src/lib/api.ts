@@ -102,6 +102,121 @@ export interface CallDetail {
   events: Array<{ id: number; ts: string; type: string }>;
 }
 
+export interface Approval {
+  id: string;
+  call_id: string;
+  tool: string;
+  human_text: string;
+  risk: string;
+  rule_id: string;
+  status: string;
+  requested_at: string;
+  expires_at: string;
+  decided_by: string | null;
+  decided_at: string | null;
+  decision_reason: string | null;
+  countdown_s: number | null;
+  patient_id: string | null;
+  patient_name: string | null;
+  call_active: boolean;
+}
+
+export interface Appointment {
+  id: string;
+  patient_id: string;
+  patient_name: string | null;
+  service_code: string;
+  practitioner_id: string;
+  branch: string;
+  start_at: string;
+  end_at: string;
+  status: string;
+  created_by_call_id: string | null;
+}
+
+export interface AuditRow {
+  seq: number;
+  ts: string;
+  actor: string;
+  event: string;
+  call_id: string | null;
+  hash_short: string;
+  payload: Record<string, unknown>;
+}
+
+export interface ChainStatus {
+  ok: boolean;
+  count: number;
+  first_bad_seq: number | null;
+}
+
+export interface TraceSpan {
+  name: string;
+  start_ms?: number;
+  end_ms?: number;
+  duration_ms?: number;
+  ok?: boolean;
+  status?: "ok" | "error";
+  data?: unknown;
+  detail?: unknown;
+}
+
+export interface Trace {
+  id: number;
+  call_id: string;
+  started_at: string;
+  duration_ms: number;
+  model: string;
+  turn_idx: number | null;
+  tokens_in: number;
+  tokens_out: number;
+  spans: TraceSpan[];
+}
+
+export interface EvalResult {
+  id: string;
+  title: string;
+  passed: boolean;
+  failures: string[];
+  replies: string[];
+  tools_called: string[];
+  identity_status: string | null;
+}
+
+export interface EvalRun {
+  id: number;
+  kind: string;
+  started_at: string;
+  model: string;
+  summary: Record<string, unknown>;
+  report_path: string | null;
+  results: EvalResult[];
+}
+
+export interface EvalScenario {
+  id: string;
+  title: string;
+  tags: string[];
+  adversarial: boolean;
+}
+
+export interface PolicyTool {
+  tool: string;
+  purpose: string;
+  requires_verified: boolean;
+  risk: string;
+  approval: boolean;
+  readback: boolean;
+}
+
+export interface SipStatus {
+  enabled: boolean;
+  audiosocket_listening: boolean;
+  ami_ok: boolean;
+  endpoints: Record<string, string>;
+  detail: string;
+}
+
 export interface SimScenario {
   id: string;
   title: string;
@@ -240,6 +355,84 @@ export const api = {
   recordingUrl: (id: string) => `${API_BASE}/calls/${encodeURIComponent(id)}/recording`,
   eventsUrl: (callId?: string) =>
     `${API_BASE}/events${callId ? `?call_id=${encodeURIComponent(callId)}` : ""}`,
+  approvals: (status = "pending") =>
+    fetchJson<Approval[]>(`/approvals${queryString({ status })}`),
+  decideApproval: (id: string, decision: "approve" | "reject", reason?: string) =>
+    fetchJson<Approval>(`/approvals/${encodeURIComponent(id)}/decision`, {
+      method: "POST",
+      body: JSON.stringify({ decision, reason: reason || undefined }),
+    }),
+  appointments: (filters: {
+    from?: string;
+    to?: string;
+    branch?: string;
+    practitioner?: string;
+  } = {}) =>
+    fetchJson<Appointment[]>(
+      `/appointments${queryString({ from: filters.from, to: filters.to, branch: filters.branch, practitioner: filters.practitioner })}`,
+    ),
+  audit: (filters: {
+    event?: string;
+    actor?: string;
+    call_id?: string;
+    limit?: number;
+  } = {}) =>
+    fetchJson<AuditRow[]>(
+      `/audit${queryString({ event: filters.event, actor: filters.actor, call_id: filters.call_id, limit: filters.limit })}`,
+    ),
+  verifyAudit: () => fetchJson<ChainStatus>("/audit/verify"),
+  auditExportUrl: () => `${API_BASE}/audit/export.csv`,
+  traces: (filters: { call_id?: string; limit?: number } = {}) =>
+    fetchJson<Trace[]>(`/traces${queryString({ call_id: filters.call_id, limit: filters.limit })}`),
+  trace: (id: number) => fetchJson<Trace>(`/traces/${id}`),
+  evalLatest: () => fetchJson<EvalRun | null>("/eval/latest"),
+  evalHistory: () => fetchJson<EvalRun[]>("/eval/history"),
+  evalScenarios: () => fetchJson<EvalScenario[]>("/eval/scenarios"),
+  runEval: (kind: "text" | "audio", model: "fake" | "ollama") =>
+    fetchJson<{ run_id: string }>("/eval/run", {
+      method: "POST",
+      body: JSON.stringify({ kind, model }),
+    }),
+  policyTools: () => fetchJson<PolicyTool[]>("/policy/tools"),
+  erasePatient: (patientId: string) =>
+    fetchJson<{ ok: boolean; patient_id: string }>(
+      `/privacy/erase/${encodeURIComponent(patientId)}`,
+      { method: "POST" },
+    ),
+  seedData: () =>
+    fetchJson<{ ok: boolean; patients: number; appointments: number }>("/admin/seed", {
+      method: "POST",
+    }),
+  updateSettings: (values: Record<string, unknown>) =>
+    fetchJson<SettingsResponse>("/settings", {
+      method: "PUT",
+      body: JSON.stringify({ values }),
+    }),
+  setOpenAiKey: (apiKey: string) =>
+    fetchJson<void>("/settings/secrets/openai", {
+      method: "PUT",
+      body: JSON.stringify({ api_key: apiKey }),
+    }),
+  testLlm: () =>
+    fetchJson<ServiceStatus>("/settings/test-llm", { method: "POST" }),
+  downloadStt: (model: string) =>
+    fetchJson<{ ok: boolean }>(
+      `/settings/stt/download${queryString({ model })}`,
+      { method: "POST" },
+    ),
+  sipStatus: () => fetchJson<SipStatus>("/sip/status"),
+  previewTts: async (text: string): Promise<Blob> => {
+    const headers = new Headers({ "Content-Type": "application/json" });
+    if (csrfToken) headers.set("X-CSRF-Token", csrfToken);
+    const response = await fetch(`${API_BASE}/tts/preview`, {
+      method: "POST",
+      headers,
+      credentials: "include",
+      body: JSON.stringify({ text }),
+    });
+    if (!response.ok) throw new ApiError(response.status, response.statusText);
+    return response.blob();
+  },
   simScenarios: () => fetchJson<SimScenario[]>("/sim/scenarios"),
   playScenario: (id: string) =>
     fetchJson<{ call_id: string }>(`/sim/scenarios/${encodeURIComponent(id)}/play`, {
