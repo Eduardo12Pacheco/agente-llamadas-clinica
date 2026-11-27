@@ -132,7 +132,23 @@ v0.1.0». Los artefactos locales verificados son el wheel, el bundle Linux y el
 `docker compose config`; los tres pasan sus pruebas. Esta sección se actualizará cuando exista el
 tag y los assets verificados.
 
-## 8. Limitaciones honestas
+## 8. Capturas y medios
+
+La suite e2e por defecto es de solo lectura: `pnpm --dir ui e2e` ejecuta los flujos, las
+comprobaciones de accesibilidad, las reglas de diseño y la regresión visual sin escribir en
+`docs/assets/`. Las capturas de las ocho pantallas y el vídeo del escenario de reserva son
+**opt-in**:
+
+```bash
+pnpm --dir ui capture       # regenera docs/assets/screenshots/*.png y el vídeo de Playwright
+scripts/capture_media.sh    # convierte el último vídeo en docs/assets/demo.gif
+```
+
+El CI ejecuta siempre el e2e por defecto, nunca `capture`: así una ejecución normal deja el árbol
+de trabajo limpio. `ui/e2e/support/imageCheck.py` verifica después el tamaño, los colores y las
+dimensiones de las 16 capturas.
+
+## 9. Limitaciones honestas
 
 - Los bundles PyInstaller son grandes (incluyen `onnxruntime`, `ctranslate2` y `faster-whisper`).
 - No se distribuyen ruedas CUDA: el GPU es opcional y las bibliotecas de CUDA/cuDNN las instala

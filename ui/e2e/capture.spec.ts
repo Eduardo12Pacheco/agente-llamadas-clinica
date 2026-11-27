@@ -63,7 +63,7 @@ async function shoot(page: Page, name: string, theme: string): Promise<void> {
   });
 }
 
-test("captures every operator screen in light and dark", async ({ page, apiAs }) => {
+test("@capture captures every operator screen in light and dark", async ({ page, apiAs }) => {
   test.setTimeout(300_000);
   await mkdir(SCREENSHOT_DIR, { recursive: true });
   const api = await apiAs("recepcion");
@@ -113,7 +113,7 @@ test("captures every operator screen in light and dark", async ({ page, apiAs })
 });
 
 test.describe("booking demo video", () => {
-  test("records the scripted booking scenario for the demo GIF", async ({ page }) => {
+  test("@capture records the scripted booking scenario for the demo GIF", async ({ page }) => {
     test.setTimeout(200_000);
     await page.goto("/simulador");
     const card = page.locator("li", { hasText: "Agendar una limpieza" });
