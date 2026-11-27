@@ -27,6 +27,7 @@ obligatorias. **Clínica ficticia con datos sintéticos — demostración de por
 - **Operación y medición:** auditoría encadenada, aprobaciones con vencimiento, handoff, grabación
   con consentimiento, consola con roles y 56 escenarios (22 adversarios) que gatean el CI.
 
+> **Release `v0.1.0` pendiente:** todavía no está publicada; hasta entonces, instale desde el código fuente con los tres comandos de abajo.
 ## Inicio rápido
 **Desde el código fuente (funciona hoy; requiere Python 3.12, uv, Node 24 y pnpm):**
 
@@ -40,8 +41,7 @@ Abra `http://127.0.0.1:22005` o pruebe sin interfaz con `uv run clinic-voice cha
 
 **Instalador** — *disponible cuando exista la release v0.1.0*: `./install.sh --version 0.1.0`
 
-**`uv tool`** — *disponible cuando exista la release v0.1.0*:
-`uv tool install https://github.com/Eduardo12Pacheco/agente-llamadas-clinica/releases/download/v0.1.0/agente_llamadas_clinica-0.1.0-py3-none-any.whl`
+**`uv tool`** — *disponible cuando exista la release v0.1.0*: `uv tool install https://github.com/Eduardo12Pacheco/agente-llamadas-clinica/releases/download/v0.1.0/agente_llamadas_clinica-0.1.0-py3-none-any.whl`
 
 **Docker Compose** — *disponible con el bundle de la release v0.1.0*:
 
@@ -150,17 +150,17 @@ El 7B local no sigue de forma fiable los flujos deterministas; por eso el CI usa
 | ![Simulador claro](docs/assets/screenshots/simulador-light.png) | ![Simulador oscuro](docs/assets/screenshots/simulador-dark.png) |
 
 Las 16 capturas de las ocho pantallas en ambos temas están en
-[`docs/assets/screenshots/`](docs/assets/screenshots/). El GIF se regenera con
-`scripts/capture_media.sh` desde el vídeo de Playwright.
+[`docs/assets/screenshots/`](docs/assets/screenshots/); se regeneran con `pnpm --dir ui capture` (el e2e
+por defecto no escribe en el repositorio). El GIF se regenera con `scripts/capture_media.sh`.
 
 ## Limitaciones
 - Voz castellana (Piper `es_ES-davefx-medium`) y texto de Ecuador: es la única cadena de licencias permisiva documentada.
-- Audio sintético: WER optimista, sin ruido ni acentos reales; el techo de cédula exacta no se cumple y se publica tal cual.
+- Audio sintético: WER optimista, sin ruido ni acentos reales; la cédula exacta (16.7 % frente al 75 %) no cumple y se publica tal cual.
 - Twilio se verifica solo con fixtures del esquema documentado; no hay troncal PSTN real.
-- La calidad con `qwen2.5:7b-instruct` es la medida (25 % de escenarios); no se ajustaron umbrales.
-- La release `v0.1.0` está **pendiente**: GitHub Actions no arranca por el bloqueo de facturación
-  de la cuenta privada. Todo lo demás se verificó localmente (Linux); Windows/macOS se construyen
-  en sus runners y quedan sin verificar aquí.
+- La calidad con `qwen2.5:7b-instruct` es la medida (14/56 escenarios, 25 %); no se ajustaron umbrales.
+- La release `v0.1.0` está **pendiente**: GitHub Actions no arranca por el bloqueo de facturación de
+  la cuenta privada; no hay tag ni assets publicados. Los bundles de Windows y macOS **nunca se construyeron**
+  (sin runner) y no están probados en CI; wheel y bundle Linux se verificaron localmente.
 - Solo español (`es`); sin llamadas salientes, multi-clínica ni ingesta de PDF.
 
 ## Licencia
