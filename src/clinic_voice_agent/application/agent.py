@@ -19,6 +19,7 @@ from typing import Any, Literal, cast
 from langchain_core.messages import HumanMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command
@@ -66,6 +67,11 @@ from clinic_voice_agent.domain.speech.datetime_es import part_of_day_greeting
 from clinic_voice_agent.locale import es_ec
 
 Source = Literal["speech", "dtmf", "text"]
+
+# Checkpointed state stores this enum as a msgpack extension type; listing it
+# explicitly keeps the serializer from warning about an unregistered type and
+# keeps the state readable when LangGraph enables its strict allowlist.
+CHECKPOINT_MSGPACK_TYPES: tuple[type, ...] = (ChannelKind,)
 
 
 class CallNotFound(LookupError):
@@ -306,6 +312,10 @@ class ClinicVoiceAgent:
             self._tool_executor = ToolExecutor(self._services, kb=self._knowledge)
         self._saver_cm = AsyncSqliteSaver.from_conn_string(str(self.settings.checkpoints_path))
         saver = await self._saver_cm.__aenter__()
+        # ``from_conn_string`` accepts no serializer, so replace the default one
+        # before the first checkpoint is read. The connection lifecycle stays
+        # owned by the context manager.
+        saver.serde = JsonPlusSerializer(allowed_msgpack_modules=CHECKPOINT_MSGPACK_TYPES)
         self._graph = build_graph(None, saver)
 
     async def aclose(self) -> None:
