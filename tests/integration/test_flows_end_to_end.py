@@ -33,6 +33,13 @@ def _seed_home(tmp_path: Path) -> tuple[Path, Engine, FakeClock]:
     return home, engine, clock
 
 
+def _audit_events(engine: Engine) -> list[str]:
+    from sqlalchemy import text  # noqa: PLC0415 - test-only query
+
+    with engine.connect() as connection:
+        return [row[0] for row in connection.execute(text("select event from audit_events"))]
+
+
 def _build_agent(home: Path, clock: FakeClock, steps: list[dict]) -> ClinicVoiceAgent:
     settings = Settings(
         home=home,
@@ -199,7 +206,7 @@ async def test_rejected_approval_leaves_the_appointment_unchanged(tmp_path) -> N
 
 
 async def test_expired_approval_hands_off_and_creates_a_ticket(tmp_path) -> None:
-    home, _engine, clock = _seed_home(tmp_path)
+    home, engine, clock = _seed_home(tmp_path)
     cancel_step = {
         "tool_calls": [{"name": "cancel_appointment", "args": {"appointment_id": "A0001"}}]
     }
@@ -223,6 +230,7 @@ async def test_expired_approval_hands_off_and_creates_a_ticket(tmp_path) -> None
         appointment = agent._services.appointments.get("A0001")
         assert appointment is not None
         assert appointment.status == "scheduled"
+        assert "approval.expired" in _audit_events(engine)
     finally:
         await agent.aclose()
 

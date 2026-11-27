@@ -556,11 +556,13 @@ class ClinicVoiceAgent:
     async def expire_approvals(self) -> int:
         """Expire overdue approvals, resuming live calls with the timeout path."""
         now = self._clock.now()
-        expired = 0
-        for record in self._services.approvals_repo.list_pending():
-            if record.expires_at > now:
-                continue
-            self._services.approvals_repo.mark_expired(record.id, at=now)
+        due = [
+            record
+            for record in self._services.approvals_repo.list_pending()
+            if record.expires_at <= now
+        ]
+        expired = self._services.approvals.expire_due(now=now)
+        for record in due:
             if record.call_id in self._contexts:
                 await self._resume_approval(
                     record.call_id,
@@ -569,7 +571,6 @@ class ClinicVoiceAgent:
                     actor="system",
                     reason="approval_expired",
                 )
-            expired += 1
         return expired
 
     def respond_sync(
