@@ -43,14 +43,14 @@ app = typer.Typer(
     pretty_exceptions_show_locals=False,
 )
 
-audit_app = typer.Typer(help="Auditoría encadenada por hash.", no_args_is_help=True)
-privacy_app = typer.Typer(help="Derechos LOPDP.", no_args_is_help=True)
-stt_app = typer.Typer(help="Reconocimiento de voz (faster-whisper).", no_args_is_help=True)
-tts_app = typer.Typer(help="Síntesis de voz con Piper aislado.", no_args_is_help=True)
-voice_app = typer.Typer(help="Modelos Whisper y voces Piper verificadas.", no_args_is_help=True)
+audit_app = typer.Typer(help="Hash-chained audit log.", no_args_is_help=True)
+privacy_app = typer.Typer(help="LOPDP data-subject rights.", no_args_is_help=True)
+stt_app = typer.Typer(help="Speech recognition (faster-whisper).", no_args_is_help=True)
+tts_app = typer.Typer(help="Speech synthesis through isolated Piper.", no_args_is_help=True)
+voice_app = typer.Typer(help="Verified Whisper models and Piper voices.", no_args_is_help=True)
 sip_app = typer.Typer(help="SIP telephony (Asterisk AudioSocket).", no_args_is_help=True)
-recordings_app = typer.Typer(help="Grabaciones de llamadas.", no_args_is_help=True)
-ui_app = typer.Typer(help="Interfaz web del operador.", no_args_is_help=True)
+recordings_app = typer.Typer(help="Call recordings.", no_args_is_help=True)
+ui_app = typer.Typer(help="Operator web interface.", no_args_is_help=True)
 
 app.add_typer(audit_app, name="audit")
 app.add_typer(privacy_app, name="privacy")

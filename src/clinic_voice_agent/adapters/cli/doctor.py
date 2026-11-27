@@ -293,7 +293,7 @@ def doctor_command(*, offline: bool = False, as_json: bool = False) -> int:
     else:
         output = console()
         output.print(doctor_table([item.as_dict() for item in results]))
-        output.print(f"Entorno {'correcto' if ok else 'con fallos'}")
+        output.print(f"Environment {'ok' if ok else 'has failures'}")
     return 0 if ok else 1
 
 

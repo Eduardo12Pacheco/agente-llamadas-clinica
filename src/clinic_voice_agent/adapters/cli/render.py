@@ -71,10 +71,10 @@ def evaluation_table(rows: Iterable[Mapping[str, Any]]) -> Table:
 
 def doctor_table(checks: Iterable[Mapping[str, Any]]) -> Table:
     """Build the doctor check table."""
-    table = Table(title="Diagnóstico")
-    table.add_column("Comprobación", style="bold")
-    table.add_column("Estado")
-    table.add_column("Detalle")
+    table = Table(title="Diagnostics")
+    table.add_column("Check", style="bold")
+    table.add_column("Status")
+    table.add_column("Detail")
     for check in checks:
         status = str(check.get("status", "ok"))
         table.add_row(
