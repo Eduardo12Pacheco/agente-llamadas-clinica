@@ -21,6 +21,7 @@ def _directory() -> Path:
 
 
 @pytest.mark.asyncio
+@pytest.mark.timeout(180)
 async def test_full_fake_suite_passes_with_zero_leaks_and_no_violations() -> None:
     scenarios = load_scenarios(_directory())
     report = await run_scenarios(scenarios, AgentScenarioExecutor(model="fake"), model="fake")
