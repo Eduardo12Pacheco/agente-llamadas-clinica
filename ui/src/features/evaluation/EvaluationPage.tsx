@@ -12,7 +12,7 @@ import { Table } from "../../components/Table";
 import { Tabs } from "../../components/Tabs";
 import { t } from "../../i18n/t";
 import { api, type EvalRun, type EvalScenario } from "../../lib/api";
-import { formatDateTime, shortId } from "../../lib/format";
+import { formatDateTime } from "../../lib/format";
 import { useListNavigation } from "../../lib/keys";
 import { identityStatusLabel, tagLabel, toolLabel } from "../../lib/labels";
 import { useEventStream } from "../../lib/sse";
@@ -128,7 +128,7 @@ export function EvaluationPage() {
           header: t("evaluation.scenarioId"),
           render: (row) => (
             <span className="mono" title={row.id}>
-              {shortId(row.id)}
+              {row.id}
             </span>
           ),
         },

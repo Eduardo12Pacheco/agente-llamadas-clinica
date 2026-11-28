@@ -90,7 +90,7 @@ describe("EvaluationPage", () => {
     renderWithProviders(<EvaluationPage />, { route: "/evaluacion" });
     expect(await screen.findByText("Reserva")).toBeInTheDocument();
     expect(screen.getByText("Inyección")).toBeInTheDocument();
-    expect(screen.getAllByTitle("booking").length).toBeGreaterThan(0);
+    expect(screen.getByText("booking")).toBeInTheDocument();
     await user.click(screen.getByText("Booking"));
     expect(await screen.findByText("book_appointment")).toBeInTheDocument();
     expect(screen.getByText("Agendar cita")).toBeInTheDocument();
