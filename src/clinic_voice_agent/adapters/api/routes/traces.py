@@ -37,7 +37,7 @@ def _voice_spans(record: TraceRecord, state: StateDep) -> list[dict[str, Any]]:
         ),
         None,
     )
-    if turn is None:
+    if turn is None and record.turn_idx is None:
         agent_turns = [item for item in turns if item.role == "agent"]
         turn = agent_turns[-1] if agent_turns else None
     if turn is None:

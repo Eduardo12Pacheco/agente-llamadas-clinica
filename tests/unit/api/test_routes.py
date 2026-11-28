@@ -446,3 +446,46 @@ def test_trace_detail_adds_voice_spans_from_turn_latency(api, call_row) -> None:
     assert set(by_name) >= {"endpoint", "stt", "llm", "tts", "agent"}
     assert by_name["stt"]["duration_ms"] == 200
     assert by_name["llm"]["duration_ms"] == 500
+
+
+def test_trace_detail_hides_voice_spans_when_the_turn_does_not_match(api, call_row) -> None:
+    call_id = call_row("CALL-NOVOICE")
+    services = api.state.services
+    services.calls.append_turn(
+        call_id=call_id,
+        idx=3,
+        role="agent",
+        source="speech",
+        text="Turno con latencias.",
+        started_ms=1000,
+        ended_ms=2000,
+        endpoint_ms=100,
+        stt_ms=100,
+        llm_total_ms=200,
+        tts_first_chunk_ms=50,
+    )
+    trace = services.traces.add(
+        TraceRecord(
+            id=0,
+            call_id=call_id,
+            started_at=api.clock.now(),
+            duration_ms=500,
+            spans=(
+                {
+                    "name": "agent",
+                    "start_ms": 0,
+                    "end_ms": 500,
+                    "duration_ms": 500,
+                    "ok": True,
+                    "data": {},
+                },
+            ),
+            tokens_in=1,
+            tokens_out=1,
+            model="fake",
+            turn_idx=9,
+        )
+    )
+    api.login()
+    body = api.client.get(f"/api/v1/traces/{trace.id}").json()
+    assert [span["name"] for span in body["spans"]] == ["agent"]
