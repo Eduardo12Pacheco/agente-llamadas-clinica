@@ -291,6 +291,11 @@
       },
       "BlockedToolOut": {
         "properties": {
+          "attempted": {
+            "default": false,
+            "title": "Attempted",
+            "type": "boolean"
+          },
           "reason": {
             "title": "Reason",
             "type": "string"
@@ -309,6 +314,17 @@
       },
       "CallDetailOut": {
         "properties": {
+          "caller_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caller Hint"
+          },
           "caller_label": {
             "anyOf": [
               {
@@ -387,6 +403,17 @@
               }
             ],
             "title": "Patient Id"
+          },
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name"
           },
           "recording_available": {
             "default": false,
@@ -547,6 +574,17 @@
       },
       "CallSummaryOut": {
         "properties": {
+          "caller_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caller Hint"
+          },
           "channel": {
             "title": "Channel",
             "type": "string"

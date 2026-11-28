@@ -61,6 +61,7 @@ class CallSummaryOut(BaseModel):
     patient_id: str | None = None
     patient_name: str | None = None
     verified: bool
+    caller_hint: str | None = None
     last_text: str | None = None
     latency_p50_ms: int | None = None
 
@@ -97,6 +98,7 @@ class TicketOut(BaseModel):
 class BlockedToolOut(BaseModel):
     tool: str
     reason: str
+    attempted: bool = False
 
 
 class CallIdentityOut(BaseModel):
@@ -117,7 +119,9 @@ class CallDetailOut(BaseModel):
     ended_at: datetime | None = None
     end_reason: str | None = None
     caller_label: str | None = None
+    caller_hint: str | None = None
     patient_id: str | None = None
+    patient_name: str | None = None
     verified: bool = False
     risk_score: int = 0
     summary: str | None = None

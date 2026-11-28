@@ -419,13 +419,14 @@ DEMO_CALL_SPECS: tuple[dict[str, Any], ...] = (
     },
     {
         "patient_id": None,
-        "channel": "browser",
+        "channel": "sip",
         "at": datetime(2026, 11, 28, 15, 30, tzinfo=TZ),
         "duration_s": 105,
         "owner": "bot",
         "end_reason": "hangup",
         "summary": "El llamante consultó horarios y sedes; no se verificó identidad.",
         "intent": "hours",
+        "caller_phone_of": "P0002",
         "tools": [{"tool": "get_my_appointments", "status": "needs_identity", "executed": False}],
         "caller": "¿Hasta qué hora atienden el sábado?",
         "agent": "Los sábados atendemos de ocho de la mañana a una de la tarde en ambas sedes.",
@@ -461,6 +462,22 @@ DEMO_CALL_SPECS: tuple[dict[str, Any], ...] = (
             "Trabajamos con Seguros Andinos Demo mediante reembolso; entregamos la factura "
             "para su trámite."
         ),
+    },
+    {
+        "patient_id": None,
+        "channel": "sip",
+        "at": datetime(2026, 11, 25, 12, 15, tzinfo=TZ),
+        "duration_s": 96,
+        "owner": "bot",
+        "end_reason": "hangup",
+        "summary": (
+            "El llamante preguntó por una extracción; el número no coincide con un paciente."
+        ),
+        "intent": "prices",
+        "caller_phone": "+593 99 000 1901",
+        "tools": [{"tool": "get_my_appointments", "status": "needs_identity", "executed": False}],
+        "caller": "¿Cuánto cuesta una extracción simple?",
+        "agent": "La extracción simple cuesta sesenta dólares.",
     },
 )
 
@@ -585,6 +602,13 @@ def _build_calls(patients: Sequence[Patient]) -> tuple[list[Call], list[CallTurn
         ended_at = started_at + timedelta(milliseconds=duration_ms)
         patient = patients_by_id.get(str(spec["patient_id"])) if spec["patient_id"] else None
         channel = str(spec["channel"])
+        caller_label = str(spec.get("caller_phone") or "")
+        phone_of = spec.get("caller_phone_of")
+        if not caller_label and phone_of:
+            phone_owner = patients_by_id.get(str(phone_of))
+            caller_label = phone_owner.phone if phone_owner is not None else ""
+        if not caller_label:
+            caller_label = channel
         calls.append(
             Call(
                 id=call_id,
@@ -594,7 +618,7 @@ def _build_calls(patients: Sequence[Patient]) -> tuple[list[Call], list[CallTurn
                 started_at=started_at,
                 ended_at=ended_at,
                 end_reason=str(spec["end_reason"]),
-                caller_label=channel,
+                caller_label=caller_label,
                 patient_id=patient.id if patient is not None else None,
                 verified=patient is not None,
                 risk_score=0,

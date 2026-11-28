@@ -59,6 +59,7 @@ def _demo_settings(base: Settings) -> Settings:
         home=home,
         demo=True,
         llm_provider="fake",
+        fake_llm_delay_s=0.02,
         embed_provider="fake",
         stt_provider="fake",
         tts_engine="fake",

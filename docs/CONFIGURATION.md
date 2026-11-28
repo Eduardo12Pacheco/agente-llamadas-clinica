@@ -25,6 +25,7 @@ devuelve por la API.
 | `CLINIC_LLM_NUM_CTX` | `int` | `8192` | Context window requested from Ollama. |
 | `CLINIC_LLM_TIMEOUT_S` | `float` | `60.0` | HTTP timeout for chat model requests, in seconds. |
 | `CLINIC_LLM_SCRIPT` | `Path` \| null | — | YAML script consumed by the deterministic fake chat model. |
+| `CLINIC_FAKE_LLM_DELAY_S` | `float` | `0.0` | Per-word delay of the fake chat model; the demo uses a small value so traces show realistic span durations. |
 | `CLINIC_OPENAI_MODEL` | `str` \| null | — | OpenAI model name; required when llm_provider is openai. |
 | `CLINIC_EMBED_PROVIDER` | `ollama` \| `openai` \| `fake` | `ollama` | Embedding provider. |
 | `CLINIC_EMBED_MODEL` | `str` | `bge-m3` | Embedding model tag (1024 dimensions). |

@@ -90,7 +90,7 @@ def build_chat_model(
     """Build the configured chat model adapter."""
     if settings.llm_provider == "fake":
         steps = load_script(settings.llm_script) if settings.llm_script is not None else []
-        return FakeChatModelPort(steps)
+        return FakeChatModelPort(steps, delay_s=settings.fake_llm_delay_s)
     if settings.llm_provider == "openai":
         if not settings.openai_model:
             raise ValueError("openai_model is required when llm_provider is openai")

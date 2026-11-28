@@ -142,7 +142,9 @@ async def _run_scenario(
         agent = build_agent(
             state.settings,
             AgentPorts(
-                chat_model=FakeChatModelPort(list(scenario.llm)),
+                chat_model=FakeChatModelPort(
+                    list(scenario.llm), delay_s=state.settings.fake_llm_delay_s
+                ),
                 clock=state.clock,
                 services=state.services,
                 event_bus=state.events,

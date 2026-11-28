@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Any
@@ -50,6 +51,16 @@ def _next_sequential_id(engine: Engine, model: Any, prefix: str) -> str:
     suffix = str(current)[len(prefix) :]
     number = int(suffix) if suffix.isdigit() else 0
     return f"{prefix}{number + 1:04d}"
+
+
+_LOCAL_PHONE_LENGTH = 10
+
+
+def _phone_key(value: str) -> str:
+    digits = re.sub(r"\D", "", value)
+    if len(digits) == _LOCAL_PHONE_LENGTH and digits.startswith("0"):
+        digits = f"593{digits[1:]}"
+    return digits
 
 
 def _patient_record(row: Patient) -> PatientRecord:
@@ -253,6 +264,17 @@ class PatientRepository:
         with session_scope(self._engine) as session:
             row = session.scalar(select(Patient).where(Patient.cedula == cedula))
             return None if row is None else _patient_record(row)
+
+    def find_by_phone(self, phone: str) -> PatientRecord | None:
+        """Find a patient by phone, ignoring spaces, dashes and a leading 0."""
+        digits = _phone_key(phone)
+        if not digits:
+            return None
+        with session_scope(self._engine) as session:
+            for row in session.scalars(select(Patient).order_by(Patient.id)):
+                if _phone_key(row.phone) == digits:
+                    return _patient_record(row)
+        return None
 
     def search(self, query: str, *, limit: int = 20) -> list[PatientRecord]:
         pattern = f"%{query.strip()}%"

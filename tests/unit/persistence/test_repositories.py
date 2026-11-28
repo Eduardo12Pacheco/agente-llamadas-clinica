@@ -90,6 +90,10 @@ def test_patient_repository_crud_search_and_anonymize(engine: Engine) -> None:
     assert repo.get("P0001") == stored
     assert repo.find_by_cedula("2801234564") == stored
     assert repo.find_by_cedula("0000000000") is None
+    assert repo.find_by_phone("+593 99 000 1901") == stored
+    assert repo.find_by_phone("0990001901") == stored
+    assert repo.find_by_phone("+593 99 000 1999") is None
+    assert repo.find_by_phone("") is None
     assert [item.id for item in repo.search("ana")] == ["P0001"]
     assert [item.id for item in repo.search("p0001")] == ["P0001"]
 

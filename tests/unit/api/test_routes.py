@@ -8,6 +8,7 @@ from sqlalchemy import text
 
 from clinic_voice_agent.adapters.api.routes import eval as eval_routes
 from clinic_voice_agent.domain.models import TraceRecord
+from clinic_voice_agent.domain.policy.tools import TOOL_CATALOG
 from tests.unit.api.conftest import pending_approval
 
 EXPECTED_PATHS = {
@@ -152,9 +153,11 @@ def test_unverified_call_exposes_the_verification_panel_data(api, call_row) -> N
     assert identity["cedula_requested"] is True
     assert identity["cedula_collected"] is False
     assert identity["cedula_match"] is None
-    assert identity["blocked_tools"] == [
-        {"tool": "get_my_appointments", "reason": "requires_identity"}
-    ]
+    gated = [name for name, spec in TOOL_CATALOG.items() if spec.requires_verified]
+    assert [item["tool"] for item in identity["blocked_tools"]] == gated
+    assert all(item["reason"] == "requires_identity" for item in identity["blocked_tools"])
+    attempted = {item["tool"] for item in identity["blocked_tools"] if item["attempted"]}
+    assert attempted == {"get_my_appointments"}
 
     api.bus.emit(
         "identity.state",

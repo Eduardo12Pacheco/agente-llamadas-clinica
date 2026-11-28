@@ -104,6 +104,15 @@ class Settings(BaseSettings):
         default=None,
         description="YAML script consumed by the deterministic fake chat model.",
     )
+    fake_llm_delay_s: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=0.25,
+        description=(
+            "Per-word delay of the fake chat model; the demo uses a small value so "
+            "traces show realistic span durations."
+        ),
+    )
     openai_model: str | None = Field(
         default=None, description="OpenAI model name; required when llm_provider is openai."
     )

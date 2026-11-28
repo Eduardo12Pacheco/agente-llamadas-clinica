@@ -44,6 +44,7 @@ def test_defaults_match_the_contract(tmp_path: Path) -> None:  # noqa: PLR0915
     assert settings.llm_num_ctx == 8192
     assert settings.llm_timeout_s == pytest.approx(60.0)
     assert settings.llm_script is None
+    assert settings.fake_llm_delay_s == pytest.approx(0.0)
     assert settings.openai_model is None
     assert settings.embed_provider == "ollama"
     assert settings.embed_model == "bge-m3"

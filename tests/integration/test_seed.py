@@ -141,6 +141,21 @@ def test_seed_includes_realistic_ended_call_history(tmp_path) -> None:
         assert by_call[call_id] >= 2
 
 
+def test_seed_unverified_calls_carry_a_phone_hint(tmp_path) -> None:
+    _, engine, _, _ = _seed(tmp_path)
+    calls = CallRepository(engine).list(limit=50)
+    unverified = [call for call in calls if not call.verified]
+    assert len(unverified) >= 2
+    phones = {
+        patient.phone
+        for index in range(1, 61)
+        if (patient := PatientRepository(engine).get(f"P{index:04d}")) is not None
+    }
+    labels = {call.caller_label for call in unverified}
+    assert labels & phones
+    assert any(label and label.startswith("+593") and label not in phones for label in labels)
+
+
 def test_seed_call_history_exposes_decision_chains(tmp_path) -> None:
     _, engine, _, _ = _seed(tmp_path)
     calls = CallRepository(engine)
