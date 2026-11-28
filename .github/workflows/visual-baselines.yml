@@ -2,9 +2,6 @@ name: Visual baselines
 
 on:
   workflow_dispatch:
-  # Temporary: runs on pushes to this branch until the snapshots are committed.
-  push:
-    branches: [fix/ci-cross-platform]
 
 permissions:
   contents: read
