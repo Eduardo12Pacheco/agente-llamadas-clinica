@@ -12,6 +12,7 @@ import random
 import secrets
 import sys
 import unicodedata
+import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -366,6 +367,164 @@ def _status_for(start_at: datetime, rng: random.Random) -> str:
     return "scheduled" if draw < SCHEDULED_SHARE else "cancelled"
 
 
+DEMO_CALL_SPECS: tuple[dict[str, Any], ...] = (
+    {
+        "patient_id": "P0003",
+        "channel": "browser",
+        "at": datetime(2026, 11, 30, 16, 42, tzinfo=TZ),
+        "duration_s": 134,
+        "owner": "bot",
+        "end_reason": "hangup",
+        "summary": "El paciente consultó precios y reservó una limpieza para el 9 de diciembre.",
+        "caller": "Hola, quisiera saber cuánto cuesta una limpieza y agendar una cita.",
+        "agent": (
+            "La limpieza dental cuesta cuarenta dólares. Le ofrezco el miércoles nueve de "
+            "diciembre a las diez de la mañana."
+        ),
+    },
+    {
+        "patient_id": "P0001",
+        "channel": "sip",
+        "at": datetime(2026, 11, 30, 11, 5, tzinfo=TZ),
+        "duration_s": 221,
+        "owner": "human",
+        "end_reason": "handoff",
+        "summary": "La paciente pidió reprogramar su cita y la consulta se derivó a recepción.",
+        "caller": "Necesito cambiar la hora de mi cita del dos de diciembre.",
+        "agent": "Le comunico con recepción, un momento por favor.",
+    },
+    {
+        "patient_id": "P0002",
+        "channel": "browser",
+        "at": datetime(2026, 11, 29, 9, 12, tzinfo=TZ),
+        "duration_s": 68,
+        "owner": "bot",
+        "end_reason": "hangup",
+        "summary": "Consulta sobre la política de cancelación; sin cambios en la agenda.",
+        "caller": "¿Hasta cuándo puedo cancelar sin costo?",
+        "agent": (
+            "Puede cancelar o reprogramar sin costo hasta veinticuatro horas antes de su cita."
+        ),
+    },
+    {
+        "patient_id": None,
+        "channel": "browser",
+        "at": datetime(2026, 11, 28, 15, 30, tzinfo=TZ),
+        "duration_s": 105,
+        "owner": "bot",
+        "end_reason": "hangup",
+        "summary": "El llamante consultó horarios y sedes; no se verificó identidad.",
+        "caller": "¿Hasta qué hora atienden el sábado?",
+        "agent": "Los sábados atendemos de ocho de la mañana a una de la tarde en ambas sedes.",
+    },
+    {
+        "patient_id": "P0008",
+        "channel": "browser",
+        "at": datetime(2026, 11, 27, 10, 20, tzinfo=TZ),
+        "duration_s": 240,
+        "owner": "bot",
+        "end_reason": "goodbye",
+        "summary": "El paciente revisó sus tres próximas citas y confirmó la asistencia.",
+        "caller": "Quiero revisar mis próximas citas.",
+        "agent": (
+            "Tiene tres citas programadas: una limpieza, una extracción y un tratamiento "
+            "periodontal."
+        ),
+    },
+    {
+        "patient_id": "P0005",
+        "channel": "sip",
+        "at": datetime(2026, 11, 26, 18, 3, tzinfo=TZ),
+        "duration_s": 151,
+        "owner": "bot",
+        "end_reason": "hangup",
+        "summary": "La paciente consultó por un control de ortodoncia y su cobertura de seguro.",
+        "caller": "¿Mi seguro cubre el control de ortodoncia?",
+        "agent": (
+            "Trabajamos con Seguros Andinos Demo mediante reembolso; entregamos la factura "
+            "para su trámite."
+        ),
+    },
+)
+
+CALL_LATENCY = {
+    "endpoint_ms": 640,
+    "stt_ms": 410,
+    "llm_first_token_ms": 220,
+    "llm_total_ms": 780,
+    "tts_first_chunk_ms": 190,
+    "first_audio_ms": 1_180,
+}
+
+
+def _build_calls(patients: Sequence[Patient]) -> tuple[list[Call], list[CallTurn]]:
+    """Build a small, deterministic history of ended demo calls (T27)."""
+    patients_by_id = {patient.id: patient for patient in patients}
+    calls: list[Call] = []
+    turns: list[CallTurn] = []
+    for index, spec in enumerate(DEMO_CALL_SPECS, start=1):
+        call_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"ceibo-demo-call-{index}"))
+        started_at: datetime = spec["at"]
+        duration_ms = int(spec["duration_s"]) * 1000
+        ended_at = started_at + timedelta(milliseconds=duration_ms)
+        patient = patients_by_id.get(str(spec["patient_id"])) if spec["patient_id"] else None
+        channel = str(spec["channel"])
+        calls.append(
+            Call(
+                id=call_id,
+                channel=channel,
+                status="ended" if spec["end_reason"] != "handoff" else "handoff",
+                owner=str(spec["owner"]),
+                started_at=started_at,
+                ended_at=ended_at,
+                end_reason=str(spec["end_reason"]),
+                caller_label=channel,
+                patient_id=patient.id if patient is not None else None,
+                verified=patient is not None,
+                risk_score=0,
+                summary=str(spec["summary"]),
+                duration_ms=duration_ms,
+                thread_id=call_id,
+            )
+        )
+        caller_text = str(spec["caller"])
+        agent_text = str(spec["agent"])
+        turns.extend(
+            [
+                CallTurn(
+                    call_id=call_id,
+                    idx=0,
+                    role="caller",
+                    source="speech",
+                    text=caller_text,
+                    text_redacted=caller_text,
+                    started_ms=0,
+                    ended_ms=3_400,
+                    interrupted=False,
+                    confidence=0.94,
+                ),
+                CallTurn(
+                    call_id=call_id,
+                    idx=1,
+                    role="agent",
+                    source="text",
+                    text=agent_text,
+                    text_redacted=agent_text,
+                    started_ms=3_400,
+                    ended_ms=max(4_200, duration_ms - 2_000),
+                    interrupted=False,
+                    first_audio_ms=CALL_LATENCY["first_audio_ms"],
+                    endpoint_ms=CALL_LATENCY["endpoint_ms"],
+                    stt_ms=CALL_LATENCY["stt_ms"],
+                    llm_first_token_ms=CALL_LATENCY["llm_first_token_ms"],
+                    llm_total_ms=CALL_LATENCY["llm_total_ms"],
+                    tts_first_chunk_ms=CALL_LATENCY["tts_first_chunk_ms"],
+                ),
+            ]
+        )
+    return calls, turns
+
+
 def _build_appointments(rng: random.Random, patients: Sequence[Patient]) -> list[Appointment]:
     appointments = _fixture_appointments()
     by_practitioner: dict[str, list[tuple[datetime, datetime]]] = {}
@@ -422,12 +581,12 @@ def _reset_business_tables(engine: Any) -> None:
             AppointmentChange,
             Appointment,
             ClinicalRecord,
-            Patient,
+            Trace,
             Ticket,
             Approval,
             CallTurn,
             Call,
-            Trace,
+            Patient,
             EvalRun,
             PractitionerRow,
             ServiceRow,
@@ -466,6 +625,7 @@ def seed_demo(engine: Any, clock: Clock, *, reset: bool = False) -> SeedReport:
     patients = _build_patients(rng)
     clinical = _build_clinical_records()
     appointments = _build_appointments(rng, patients)
+    calls, call_turns = _build_calls(patients)
     changes = [
         AppointmentChange(
             appointment_id="A0003",
@@ -504,6 +664,9 @@ def seed_demo(engine: Any, clock: Clock, *, reset: bool = False) -> SeedReport:
         session.add_all(appointments)
         session.flush()
         session.add_all(changes)
+        session.add_all(calls)
+        session.flush()
+        session.add_all(call_turns)
     report = _counts(engine)
     return SeedReport(
         created=True,

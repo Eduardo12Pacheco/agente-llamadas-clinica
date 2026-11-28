@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import itertools
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import argon2
@@ -115,6 +115,28 @@ def test_seed_fixtures_have_the_exact_properties(tmp_path) -> None:
     with engine.connect() as connection:
         count = connection.exec_driver_sql("SELECT COUNT(*) FROM clinical_records").fetchone()
     assert count[0] == 60
+
+
+def test_seed_includes_realistic_ended_call_history(tmp_path) -> None:
+    _, engine, _, _ = _seed(tmp_path)
+    with engine.connect() as connection:
+        calls = connection.exec_driver_sql(
+            "SELECT id, started_at, ended_at, duration_ms, status FROM calls ORDER BY started_at"
+        ).fetchall()
+        turns = connection.exec_driver_sql(
+            "SELECT call_id, COUNT(*) FROM call_turns GROUP BY call_id"
+        ).fetchall()
+    assert len(calls) >= 6
+    assert len(turns) == len(calls)
+    by_call = {row[0]: row[1] for row in turns}
+    for call_id, started_raw, ended_raw, duration_ms, status in calls:
+        started = datetime.fromisoformat(started_raw)
+        ended = datetime.fromisoformat(ended_raw)
+        assert ended > started
+        assert status != "active"
+        assert duration_ms == int((ended - started).total_seconds() * 1000)
+        assert 60_000 <= duration_ms <= 240_000
+        assert by_call[call_id] >= 2
 
 
 def test_appointments_follow_practitioner_agenda_and_do_not_overlap(tmp_path) -> None:

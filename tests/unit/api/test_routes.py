@@ -61,7 +61,7 @@ def test_openapi_contains_every_documented_path(api) -> None:
 def test_calls_list_and_detail(api, call_row) -> None:
     call_id = call_row("CALL-1000")
     api.login()
-    listing = api.client.get("/api/v1/calls")
+    listing = api.client.get(f"/api/v1/calls?q={call_id}")
     assert listing.status_code == 200
     rows = listing.json()
     assert len(rows) == 1
