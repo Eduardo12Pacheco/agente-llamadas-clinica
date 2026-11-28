@@ -17,7 +17,7 @@ fi
 mkdir -p "$(dirname "${OUT}")"
 render() {
   local fps="$1" width="$2"
-  ffmpeg -hide_banner -loglevel error -y -i "${VIDEO}" -t 30 \
+  ffmpeg -hide_banner -loglevel error -y -i "${VIDEO}" -t 29.9 \
     -vf "fps=${fps},scale=${width}:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse" \
     -loop 0 "${OUT}"
 }
