@@ -176,11 +176,14 @@ export function TracesPage() {
                         {formatMs(row.duration_ms)}
                       </span>
                     </span>
-                    <span className="flex min-w-0 items-center gap-2 type-caption text-subtle">
+                    <span className="flex min-w-0 items-center gap-2 type-caption text-muted">
                       <span className="mono truncate" title={row.call_id}>
                         {shortId(row.call_id)}
                       </span>
-                      <span className="truncate">
+                      <span
+                        className="truncate"
+                        title={`${formatDateTime(row.started_at)} · ${modelLabel(row.model)}`}
+                      >
                         {formatDateTime(row.started_at)} · {modelLabel(row.model)}
                       </span>
                     </span>

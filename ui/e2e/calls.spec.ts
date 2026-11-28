@@ -85,7 +85,7 @@ test.describe("Llamadas", () => {
     await traceLink.click();
     await expect(page).toHaveURL(/\/trazas\?call=.+&trace=\d+/);
     await expect(page.getByRole("heading", { name: "Trazas" }).first()).toBeVisible();
-    await expect(page.getByText("scripted-fake").first()).toBeVisible();
+    await expect(page.getByText("Modelo demo · determinista").first()).toBeVisible();
   });
 
   test("opens a finished call from history with latency chips", async ({
