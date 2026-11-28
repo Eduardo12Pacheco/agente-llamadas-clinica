@@ -1,6 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   installFakeEventSource,
   jsonResponse,
@@ -119,6 +119,27 @@ describe("ApprovalsPage", () => {
     const approve = await screen.findByRole("button", { name: "Aprobar" });
     expect(approve).toBeDisabled();
     expect(screen.getByText("Vencida")).toBeInTheDocument();
+  });
+
+  it.each([
+    [14 * 60 * 1000 + 30_000, "14:30", "text-danger-fg"],
+    [30 * 60 * 1000, "30:00", "text-warning-fg"],
+    [2 * 60 * 60 * 1000 + 15 * 60 * 1000, "2 h 15 min", null],
+    [30 * 60 * 60 * 1000, "1 d 6 h", null],
+    [8 * 24 * 60 * 60 * 1000 + 6 * 60 * 60 * 1000, "8 d 6 h", null],
+  ])("formats the approval countdown for %i ms", async (remaining, expected, toneClass) => {
+    const now = new Date("2026-12-01T14:00:00-05:00").getTime();
+    vi.spyOn(Date, "now").mockReturnValue(now);
+    mockFetch(
+      routes(() =>
+        jsonResponse([approval({ expires_at: new Date(now + remaining).toISOString() })]),
+      ),
+    );
+    renderWithProviders(<ApprovalsPage />, { route: "/aprobaciones" });
+    const countdown = await screen.findByTestId("approval-countdown");
+    expect(countdown).toHaveTextContent(expected);
+    expect(screen.queryByText(/Vence en \d{4,}:/)).not.toBeInTheDocument();
+    if (toneClass) expect(countdown).toHaveClass(toneClass);
   });
 
   it("refreshes the queue when an SSE approval event arrives", async () => {

@@ -5,7 +5,7 @@ import { Card } from "../../components/Card";
 import { EmptyState } from "../../components/States";
 import { t } from "../../i18n/t";
 import type { CallEvent } from "../../lib/api";
-import { formatDuration } from "../../lib/format";
+import { formatCountdown } from "../../lib/format";
 
 const APPROVAL_TTL_MS = 15 * 60 * 1000;
 
@@ -65,6 +65,12 @@ export function OperatorMiniPanel({ events }: { events: CallEvent[] }) {
 
   const expiresAt = approval ? new Date(approval.requestedAt).getTime() + APPROVAL_TTL_MS : 0;
   const remaining = Math.max(0, expiresAt - now);
+  const countdown = formatCountdown(remaining);
+  const countdownLabel =
+    countdown.tone === "expired"
+      ? t("sim.approvalExpired")
+      : t("sim.approvalExpires", { time: countdown.text ?? "—" });
+  const countdownTone = countdown.tone === "danger" ? "text-danger-fg" : "text-warning-fg";
   const identityStatus = identity ? dataString(identity, "status") : null;
 
   return (
@@ -122,9 +128,7 @@ export function OperatorMiniPanel({ events }: { events: CallEvent[] }) {
                 {t("sim.approvalRule")}: {approval.rule}
               </p>
             ) : null}
-            <p className="type-caption tabular text-warning-fg">
-              {t("sim.approvalExpires", { time: formatDuration(remaining) })}
-            </p>
+            <p className={`type-caption tabular ${countdownTone}`}>{countdownLabel}</p>
           </div>
         ) : null}
 

@@ -9,16 +9,10 @@ import { Textarea } from "../../components/Textarea";
 import { useToast } from "../../components/Toast";
 import { t } from "../../i18n/t";
 import { useListNavigation } from "../../lib/keys";
+import { formatCountdown } from "../../lib/format";
 import { useEventStream } from "../../lib/sse";
 import { useNow } from "../../lib/ticker";
 import { useApprovalDecision, useApprovals } from "./useApprovals";
-
-function countdown(expiresAt: string, now: number): string {
-  const remaining = Math.max(0, new Date(expiresAt).getTime() - now);
-  const seconds = Math.floor(remaining / 1000);
-  const minutes = Math.floor(seconds / 60);
-  return `${String(minutes).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
-}
 
 export function ApprovalsPage() {
   const approvals = useApprovals();
@@ -103,8 +97,14 @@ export function ApprovalsPage() {
         ) : (
           <ul className="flex flex-col gap-3">
             {rows.map((row) => {
-              const remaining = countdown(row.expires_at, now);
-              const expired = new Date(row.expires_at).getTime() <= now;
+              const countdown = formatCountdown(new Date(row.expires_at).getTime() - now);
+              const expired = countdown.tone === "expired";
+              const countdownTone =
+                countdown.tone === "danger" || countdown.tone === "expired"
+                  ? "text-danger-fg"
+                  : countdown.tone === "warning"
+                    ? "text-warning-fg"
+                    : "text-subtle";
               return (
                 <li key={row.id}>
                   <Card
@@ -155,10 +155,13 @@ export function ApprovalsPage() {
                       <Badge tone={row.call_active ? "warning" : "neutral"}>
                         {row.call_active ? t("approvals.callActive") : t("approvals.callFinished")}
                       </Badge>
-                      <span className="ml-auto tabular text-subtle">
+                      <span
+                        data-testid="approval-countdown"
+                        className={`ml-auto tabular ${countdownTone}`}
+                      >
                         {expired
                           ? t("approvals.expired")
-                          : t("approvals.expires", { time: remaining })}
+                          : t("approvals.expires", { time: countdown.text ?? "—" })}
                       </span>
                     </div>
                   </Card>
