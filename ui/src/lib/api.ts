@@ -138,6 +138,7 @@ export interface Approval {
   id: string;
   call_id: string;
   tool: string;
+  action_text: string;
   human_text: string;
   risk: string;
   rule_id: string;
