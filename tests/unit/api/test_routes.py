@@ -400,17 +400,18 @@ def test_approval_exposes_human_action_and_agent_utterance(api, call_row) -> Non
     assert row["human_text"].startswith("Voy a cancelar su cita")
 
 
-def test_trace_detail_adds_voice_spans_from_turn_latency(api, call_row) -> None:
-    call_id = call_row("CALL-VOICE")
+def test_trace_detail_adds_voice_spans_from_turn_latency(api) -> None:
+    call_id = "CALL-VOICE"
     services = api.state.services
+    services.calls.start(call_id=call_id, channel="browser", caller_label="browser")
     services.calls.append_turn(
         call_id=call_id,
-        idx=2,
+        idx=0,
         role="agent",
         source="speech",
         text="Su cita quedó agendada.",
-        started_ms=2500,
-        ended_ms=4000,
+        started_ms=0,
+        ended_ms=1500,
         endpoint_ms=120,
         stt_ms=200,
         llm_first_token_ms=80,
@@ -437,7 +438,7 @@ def test_trace_detail_adds_voice_spans_from_turn_latency(api, call_row) -> None:
             tokens_in=10,
             tokens_out=20,
             model="fake",
-            turn_idx=2,
+            turn_idx=0,
         )
     )
     api.login()
@@ -448,12 +449,13 @@ def test_trace_detail_adds_voice_spans_from_turn_latency(api, call_row) -> None:
     assert by_name["llm"]["duration_ms"] == 500
 
 
-def test_trace_detail_hides_voice_spans_when_the_turn_does_not_match(api, call_row) -> None:
-    call_id = call_row("CALL-NOVOICE")
+def test_trace_detail_hides_voice_spans_when_the_turn_does_not_match(api) -> None:
+    call_id = "CALL-NOVOICE"
     services = api.state.services
+    services.calls.start(call_id=call_id, channel="browser", caller_label="browser")
     services.calls.append_turn(
         call_id=call_id,
-        idx=3,
+        idx=0,
         role="agent",
         source="speech",
         text="Turno con latencias.",

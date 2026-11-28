@@ -29,17 +29,15 @@ def _voice_spans(record: TraceRecord, state: StateDep) -> list[dict[str, Any]]:
     if existing & _VOICE_NAMES:
         return []
     turns = state.services.calls_repo.list_turns(record.call_id)
-    turn = next(
-        (
-            item
-            for item in turns
-            if item.role == "agent" and (record.turn_idx is None or item.idx == record.turn_idx)
-        ),
-        None,
-    )
-    if turn is None and record.turn_idx is None:
-        agent_turns = [item for item in turns if item.role == "agent"]
+    agent_turns = [item for item in turns if item.role == "agent"]
+    if record.turn_idx is None:
         turn = agent_turns[-1] if agent_turns else None
+    elif 0 <= record.turn_idx < len(agent_turns):
+        # The graph turn index is ordinal; call turns also store caller turns, so
+        # the Nth agent turn is the matching latency row.
+        turn = agent_turns[record.turn_idx]
+    else:
+        turn = None
     if turn is None:
         return []
     durations = {name: int(getattr(turn, field, 0) or 0) for name, field in _VOICE_STAGES}
