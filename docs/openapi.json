@@ -104,6 +104,10 @@
       },
       "ApprovalOut": {
         "properties": {
+          "action_text": {
+            "title": "Action Text",
+            "type": "string"
+          },
           "call_active": {
             "default": false,
             "title": "Call Active",
@@ -219,6 +223,7 @@
           "id",
           "call_id",
           "tool",
+          "action_text",
           "human_text",
           "risk",
           "rule_id",

@@ -185,7 +185,7 @@ def pending_approval(api: ApiHarness, call_id: str) -> str:
         call_id=call_id,
         tool="cancel_appointment",
         args={"appointment_id": "A0001"},
-        human_text="Cancelar cita del 2 dic 08:00 - Limpieza - Dra. Mendoza",
+        human_text="Voy a cancelar su cita de limpieza dental, el miércoles dos de diciembre a las ocho de la mañana. ¿Es correcto?",
         risk="high",
         rule_id="cancel_lt_24h",
         now=api.clock.now(),

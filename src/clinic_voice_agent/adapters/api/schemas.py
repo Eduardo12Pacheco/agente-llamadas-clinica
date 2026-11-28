@@ -134,6 +134,7 @@ class ApprovalOut(BaseModel):
     id: str
     call_id: str
     tool: str
+    action_text: str
     human_text: str
     risk: str
     rule_id: str

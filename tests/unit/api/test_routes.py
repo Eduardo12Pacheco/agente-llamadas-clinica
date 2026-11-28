@@ -202,7 +202,7 @@ def test_approval_list_reject_reason_and_decision(api, call_row) -> None:
     listing = api.client.get("/api/v1/approvals")
     assert listing.status_code == 200
     assert [item["id"] for item in listing.json()] == [approval_id]
-    assert listing.json()[0]["human_text"].startswith("Cancelar cita")
+    assert listing.json()[0]["action_text"].startswith("Cancelar cita")
     missing_reason = api.client.post(
         f"/api/v1/approvals/{approval_id}/decision",
         json={"decision": "reject"},
@@ -384,3 +384,65 @@ def test_recording_is_served_only_to_clinical_roles(api, call_row) -> None:
 
     path.unlink()
     assert api.client.get(f"/api/v1/calls/{call_id}/recording").status_code == 404
+
+
+def test_approval_exposes_human_action_and_agent_utterance(api, call_row) -> None:
+    call_id = call_row("CALL-ACT", ended=False)
+    approval_id = pending_approval(api, call_id)
+    api.login()
+    row = next(
+        item for item in api.client.get("/api/v1/approvals").json() if item["id"] == approval_id
+    )
+    assert (
+        row["action_text"]
+        == "Cancelar cita del 2 dic 08:00 — Limpieza dental — Dra. Valeria Mendoza"
+    )
+    assert row["human_text"].startswith("Voy a cancelar su cita")
+
+
+def test_trace_detail_adds_voice_spans_from_turn_latency(api, call_row) -> None:
+    call_id = call_row("CALL-VOICE")
+    services = api.state.services
+    services.calls.append_turn(
+        call_id=call_id,
+        idx=2,
+        role="agent",
+        source="speech",
+        text="Su cita quedó agendada.",
+        started_ms=2500,
+        ended_ms=4000,
+        endpoint_ms=120,
+        stt_ms=200,
+        llm_first_token_ms=80,
+        llm_total_ms=500,
+        tts_first_chunk_ms=60,
+        first_audio_ms=600,
+    )
+    trace = services.traces.add(
+        TraceRecord(
+            id=0,
+            call_id=call_id,
+            started_at=api.clock.now(),
+            duration_ms=1500,
+            spans=(
+                {
+                    "name": "agent",
+                    "start_ms": 0,
+                    "end_ms": 1200,
+                    "duration_ms": 1200,
+                    "ok": True,
+                    "data": {},
+                },
+            ),
+            tokens_in=10,
+            tokens_out=20,
+            model="fake",
+            turn_idx=2,
+        )
+    )
+    api.login()
+    body = api.client.get(f"/api/v1/traces/{trace.id}").json()
+    by_name = {span["name"]: span for span in body["spans"]}
+    assert set(by_name) >= {"endpoint", "stt", "llm", "tts", "agent"}
+    assert by_name["stt"]["duration_ms"] == 200
+    assert by_name["llm"]["duration_ms"] == 500
