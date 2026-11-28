@@ -6,6 +6,9 @@ export function useCalls(filters: CallFilters) {
   return useQuery({
     queryKey: queryKeys.calls(filters as Record<string, string | number | undefined>),
     queryFn: () => api.calls(filters),
+    // Live rows use the server-calculated duration; refresh it while a call runs.
+    refetchInterval: (query) =>
+      query.state.data?.some((call) => call.status === "active") ? 5_000 : false,
   });
 }
 

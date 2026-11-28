@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { Avatar } from "../../components/Avatar";
 import { StatusBadge } from "../../components/Badge";
@@ -7,7 +6,8 @@ import { Button } from "../../components/Button";
 import { EmptyState, ErrorBanner, Skeleton } from "../../components/States";
 import { t } from "../../i18n/t";
 import type { CallSummary } from "../../lib/api";
-import { formatElapsed, formatDuration, formatTime } from "../../lib/format";
+import { formatDuration, formatTime } from "../../lib/format";
+import { callerView } from "./caller";
 
 export type CallTab = "live" | "history";
 export type CallFilter = "all" | "bot" | "human" | "approval" | "locked";
@@ -19,16 +19,6 @@ const FILTERS: Array<{ value: CallFilter; label: string }> = [
   { value: "approval", label: t("calls.filterApproval") },
   { value: "locked", label: t("calls.filterLocked") },
 ];
-
-export function useNow(active: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!active) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [active]);
-  return now;
-}
 
 export function CallList({
   calls,
@@ -57,8 +47,6 @@ export function CallList({
   onSelect: (id: string) => void;
   onRetry: () => void;
 }) {
-  const now = useNow(calls.some((call) => call.status === "active"));
-
   return (
     <div data-pane="call-list" className="flex min-h-0 w-full flex-col border-r border-border bg-surface">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-4">
@@ -151,6 +139,7 @@ export function CallList({
           <ul aria-label={t("calls.title")}>
             {calls.map((call) => {
               const active = call.status === "active";
+              const view = callerView(call);
               return (
                 <li key={call.id}>
                   <button
@@ -163,15 +152,20 @@ export function CallList({
                         : "flex min-h-16 w-full items-center gap-3 border-b border-border px-3 py-2 text-left hover:bg-surface-2"
                     }
                   >
-                    <Avatar name={call.patient_name} />
+                    <Avatar name={call.verified ? call.patient_name : null} />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        <span className="truncate type-small font-medium" title={call.patient_name ?? t("calls.unknownCaller")}>
-                          {call.patient_name ?? t("calls.unknownCaller")}
+                      <span className="flex items-center gap-1.5">
+                        <span className="truncate type-small font-medium" title={view.name}>
+                          {view.name}
                         </span>
+                        {view.hint ? (
+                          <span className="truncate type-caption text-subtle" title={view.hint}>
+                            · {view.hint}
+                          </span>
+                        ) : null}
                         {active ? <LiveDot label={t("calls.liveNow")} /> : null}
-                        <span className="ml-auto type-caption tabular text-subtle">
-                          {active ? formatElapsed(call.started_at, now) : formatDuration(call.duration_ms)}
+                        <span className="ml-auto shrink-0 type-caption tabular text-subtle">
+                          {formatDuration(call.duration_ms)}
                         </span>
                       </span>
                       <span className="mt-1 flex items-center gap-2">

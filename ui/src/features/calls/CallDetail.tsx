@@ -10,11 +10,11 @@ import { LiveDot } from "../../components/LiveDot";
 import { EmptyState, ErrorBanner, Skeleton } from "../../components/States";
 import { t } from "../../i18n/t";
 import { api, type CallDetail as CallDetailData, type CallTurn } from "../../lib/api";
-import { formatElapsed, formatTime } from "../../lib/format";
+import { formatDuration, formatTime } from "../../lib/format";
 import { CallStrip } from "./CallStrip";
 import { Transcript } from "./Transcript";
+import { callerView } from "./caller";
 import { useCallActions } from "./useCalls";
-import { useNow } from "./CallList";
 
 function statusLabel(call: CallDetailData): string {
   if (call.owner === "human") return t("calls.handoff");
@@ -25,7 +25,6 @@ function statusLabel(call: CallDetailData): string {
 export function CallDetail({
   callId,
   call,
-  patientName,
   loading,
   error,
   onRetry,
@@ -34,7 +33,6 @@ export function CallDetail({
 }: {
   callId: string | null;
   call: CallDetailData | null;
-  patientName: string | null;
   loading: boolean;
   error: boolean;
   onRetry: () => void;
@@ -42,7 +40,6 @@ export function CallDetail({
   onOpenContext: () => void;
 }) {
   const navigate = useNavigate();
-  const now = useNow(call?.status === "active");
   const { takeover, returnToAgent, hangup } = useCallActions(callId);
   const [summaryOpen, setSummaryOpen] = useState(true);
   const recordingRef = useRef<HTMLAudioElement | null>(null);
@@ -70,6 +67,8 @@ export function CallDetail({
       </div>
     );
   }
+
+  const view = callerView(call);
 
   const stopAtSegmentEnd = () => {
     const audio = recordingRef.current;
@@ -127,14 +126,17 @@ export function CallDetail({
           onClick={onBack}
           className="lg:hidden"
         />
-        <Avatar name={patientName} />
+        <Avatar name={call.verified ? call.patient_name : null} />
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h2 className="truncate type-h3" title={patientName ?? t("calls.unknownCaller")}>{patientName ?? t("calls.unknownCaller")}</h2>
+            <h2 className="truncate type-h3" title={view.name}>{view.name}</h2>
             {call.verified ? <Badge tone="success">{t("calls.verified")}</Badge> : <Badge tone="warning">{t("calls.unverified")}</Badge>}
             <StatusBadge status={call.status} />
           </div>
-          <p className="type-caption tabular text-subtle">{formatTime(call.started_at)}</p>
+          <p className="truncate type-caption tabular text-subtle" title={view.hint ?? undefined}>
+            {formatTime(call.started_at)}
+            {view.hint ? ` · ${view.hint}` : null}
+          </p>
         </div>
         <div className="ml-auto flex items-center gap-2">
           <Button
@@ -200,7 +202,7 @@ export function CallDetail({
 
       <CallStrip
         call={call}
-        now={now}
+        elapsedMs={call.duration_ms}
         onPlayRecording={call.recording_available ? toggleRecording : undefined}
         playing={playing}
       />
@@ -244,7 +246,9 @@ export function CallDetail({
         <footer className="flex h-12 shrink-0 items-center gap-2 border-t border-border bg-surface px-4">
           <LiveDot label={t("calls.liveNow")} />
           <span className="type-small">{statusLabel(call)}</span>
-          <span className="ml-auto type-caption tabular text-subtle">{formatElapsed(call.started_at, now)}</span>
+          <span className="ml-auto type-caption tabular text-subtle">
+            {formatDuration(call.duration_ms)}
+          </span>
         </footer>
       ) : null}
     </div>

@@ -14,7 +14,9 @@ function detail(overrides: Partial<CallDetail> = {}): CallDetail {
     ended_at: "2026-12-01T14:02:00Z",
     end_reason: "hangup",
     caller_label: "browser",
+    caller_hint: null,
     patient_id: "P0001",
+    patient_name: "Ana Torres",
     verified: true,
     risk_score: 0,
     summary: null,
@@ -77,15 +79,19 @@ function detail(overrides: Partial<CallDetail> = {}): CallDetail {
 
 describe("CallStrip", () => {
   it("shows the turn-state pill and timer for a live call", () => {
-    const now = new Date("2026-12-01T14:01:05Z").getTime();
-    render(<CallStrip call={detail({ status: "active", state: "speaking" })} now={now} />);
+    render(
+      <CallStrip
+        call={detail({ status: "active", state: "speaking" })}
+        elapsedMs={65_000}
+      />,
+    );
     expect(screen.getByText("Hablando")).toBeInTheDocument();
     expect(screen.getByText("1 min 05 s")).toBeInTheDocument();
     expect(screen.getByTestId("call-strip")).toHaveAttribute("data-state", "speaking");
   });
 
   it("shows one muted and one accent waveform row with an honest tooltip", () => {
-    render(<CallStrip call={detail()} now={0} />);
+    render(<CallStrip call={detail()} elapsedMs={120_000} />);
     expect(screen.getByLabelText("Nivel del paciente")).toBeInTheDocument();
     expect(screen.getByLabelText("Nivel del agente")).toBeInTheDocument();
     expect(screen.getByTitle(/envolvente determinista/i)).toBeInTheDocument();
@@ -93,13 +99,13 @@ describe("CallStrip", () => {
 
   it("offers recording playback only when audio is stored", async () => {
     const onPlay = vi.fn();
-    const { rerender } = render(<CallStrip call={detail()} now={0} />);
+    const { rerender } = render(<CallStrip call={detail()} elapsedMs={120_000} />);
     expect(screen.queryByRole("button", { name: "Reproducir la grabación" })).not.toBeInTheDocument();
 
     rerender(
       <CallStrip
         call={detail({ recording_available: true })}
-        now={0}
+        elapsedMs={120_000}
         onPlayRecording={onPlay}
         playing={false}
       />,
@@ -110,7 +116,7 @@ describe("CallStrip", () => {
   });
 
   it("uses the design-system duration for ended calls", () => {
-    render(<CallStrip call={detail({ duration_ms: 134_000 })} now={0} />);
+    render(<CallStrip call={detail({ duration_ms: 134_000 })} elapsedMs={134_000} />);
     expect(screen.getByText("Finalizada")).toBeInTheDocument();
     expect(screen.getByText("2 min 14 s")).toBeInTheDocument();
   });

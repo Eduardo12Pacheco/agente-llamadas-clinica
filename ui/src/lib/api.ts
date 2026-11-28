@@ -55,6 +55,7 @@ export interface CallSummary {
   patient_id: string | null;
   patient_name: string | null;
   verified: boolean;
+  caller_hint: string | null;
   last_text: string | null;
   latency_p50_ms: number | null;
 }
@@ -92,6 +93,7 @@ export interface CallTurn {
 export interface BlockedTool {
   tool: string;
   reason: string;
+  attempted: boolean;
 }
 
 export interface CallIdentity {
@@ -121,7 +123,9 @@ export interface CallDetail {
   ended_at: string | null;
   end_reason: string | null;
   caller_label: string | null;
+  caller_hint: string | null;
   patient_id: string | null;
+  patient_name: string | null;
   verified: boolean;
   risk_score: number;
   summary: string | null;

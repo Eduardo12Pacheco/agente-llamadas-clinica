@@ -10,7 +10,10 @@ function identity(overrides: Partial<CallIdentity> = {}): CallIdentity {
     cedula_requested: true,
     cedula_collected: false,
     cedula_match: null,
-    blocked_tools: [{ tool: "book_appointment", reason: "requires_identity" }],
+    blocked_tools: [
+      { tool: "get_my_appointments", reason: "requires_identity", attempted: true },
+      { tool: "book_appointment", reason: "requires_identity", attempted: false },
+    ],
     ...overrides,
   };
 }
@@ -24,7 +27,28 @@ describe("VerificationPanel", () => {
     expect(screen.getByText("Datos coinciden")).toBeInTheDocument();
     expect(screen.getByText("Intentos restantes: 3 de 3")).toBeInTheDocument();
     expect(screen.getByText("Agendar cita")).toBeInTheDocument();
-    expect(screen.getByText(/requiere identidad/)).toBeInTheDocument();
+    expect(screen.getByText("Consultar citas")).toBeInTheDocument();
+    expect(screen.getAllByText(/requiere identidad/)).toHaveLength(2);
+    expect(screen.getByText("Se intentó")).toBeInTheDocument();
+  });
+
+  it("lists every identity-gated tool from the policy catalog", () => {
+    render(
+      <VerificationPanel
+        identity={identity({
+          blocked_tools: [
+            { tool: "get_my_appointments", reason: "requires_identity", attempted: false },
+            { tool: "book_appointment", reason: "requires_identity", attempted: false },
+            { tool: "reschedule_appointment", reason: "requires_identity", attempted: false },
+            { tool: "cancel_appointment", reason: "requires_identity", attempted: false },
+          ],
+        })}
+      />,
+    );
+    for (const label of ["Consultar citas", "Agendar cita", "Reprogramar cita", "Cancelar cita"]) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
+    expect(screen.queryByText("Ninguna herramienta bloqueada.")).not.toBeInTheDocument();
   });
 
   it("marks a failed match and the reduced attempt count", () => {

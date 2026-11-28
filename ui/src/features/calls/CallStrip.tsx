@@ -4,7 +4,7 @@ import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
 import { t } from "../../i18n/t";
 import type { CallDetail, CallTurn } from "../../lib/api";
-import { formatDuration, formatElapsed } from "../../lib/format";
+import { formatDuration } from "../../lib/format";
 
 type Tone = "success" | "warning" | "danger" | "info" | "accent" | "neutral";
 
@@ -89,12 +89,12 @@ function WaveRow({
 
 export function CallStrip({
   call,
-  now,
+  elapsedMs,
   onPlayRecording,
   playing = false,
 }: {
   call: CallDetail;
-  now: number;
+  elapsedMs: number | null;
   onPlayRecording?: () => void;
   playing?: boolean;
 }) {
@@ -103,8 +103,7 @@ export function CallStrip({
       label: t("calls.stripStateEnded"),
       tone: "neutral" as Tone,
     };
-  const elapsed =
-    call.status === "active" ? formatElapsed(call.started_at, now) : formatDuration(call.duration_ms);
+  const elapsed = formatDuration(elapsedMs);
   return (
     <section
       data-testid="call-strip"

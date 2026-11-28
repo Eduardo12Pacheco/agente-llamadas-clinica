@@ -33,8 +33,6 @@ export function CallsPage() {
     if (filter === "human") return call.owner === "human";
     return call.status === filter;
   });
-  const selectedSummary = rows.find((call) => call.id === selectedId) ?? null;
-
   useListNavigation({
     ids: filtered.map((call) => call.id),
     selected: selectedId,
@@ -68,7 +66,6 @@ export function CallsPage() {
         <CallDetail
           callId={selectedId}
           call={detailQuery.data ?? null}
-          patientName={selectedSummary?.patient_name ?? null}
           loading={detailQuery.isLoading}
           error={detailQuery.isError}
           onRetry={() => void detailQuery.refetch()}

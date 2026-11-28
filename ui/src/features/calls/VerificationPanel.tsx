@@ -81,11 +81,14 @@ export function VerificationPanel({ identity }: { identity?: CallIdentity }) {
         ) : (
           <ul className="flex flex-col gap-2">
             {data.blocked_tools.map((blocked) => (
-              <li key={blocked.tool} className="flex flex-col gap-0.5">
-                <span className="type-small">{toolLabel(blocked.tool)}</span>
-                <span className="mono type-caption text-subtle" title={blocked.tool}>
-                  {blocked.tool} · {t("calls.identityReasonRequiresIdentity")}
+              <li key={blocked.tool} className="flex items-start justify-between gap-2">
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="type-small">{toolLabel(blocked.tool)}</span>
+                  <span className="mono truncate type-caption text-subtle" title={blocked.tool}>
+                    {blocked.tool} · {t("calls.identityReasonRequiresIdentity")}
+                  </span>
                 </span>
+                {blocked.attempted ? <Badge tone="warning">{t("calls.identityAttempted")}</Badge> : null}
               </li>
             ))}
           </ul>
