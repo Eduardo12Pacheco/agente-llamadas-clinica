@@ -54,6 +54,17 @@ describe("AgendaPage", () => {
     expect(screen.getByRole("button", { name: "Ver llamada" })).toBeInTheDocument();
   });
 
+  it("shortens the call id in the drawer with a tooltip for the full value", async () => {
+    const user = userEvent.setup();
+    const callId = "123e4567-e89b-12d3-a456-426614174000";
+    mockFetch(routes(() => jsonResponse([appointment({ created_by_call_id: callId })])));
+    renderWithProviders(<AgendaPage />, { route: "/agenda" });
+    await user.click(await screen.findByRole("button", { name: /Abrir la cita/ }));
+    expect(await screen.findByText("123e4567")).toBeInTheDocument();
+    expect(screen.getByTitle(callId)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `Copiar el identificador ${callId}` })).toBeInTheDocument();
+  });
+
   it("navigates to the next week with a new range", async () => {
     const user = userEvent.setup();
     const fetchMock = mockFetch(routes(() => jsonResponse([appointment()])));

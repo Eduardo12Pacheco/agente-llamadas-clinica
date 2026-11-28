@@ -41,11 +41,21 @@ describe("AuditPage", () => {
     expect(await screen.findByText("abcdef123456")).toBeInTheDocument();
   });
 
-  it("shows an intact chain and the audit rows", async () => {
-    mockFetch(routes(() => jsonResponse([auditRow(1), auditRow(2, { actor: "clinician" })])));
+  it("shows an intact chain and human-labelled audit rows", async () => {
+    mockFetch(
+      routes(() =>
+        jsonResponse([
+          auditRow(1, { call_id: "123e4567-e89b-12d3-a456-426614174000" }),
+          auditRow(2, { actor: "clinician" }),
+        ]),
+      ),
+    );
     renderWithProviders(<AuditPage />, { route: "/auditoria" });
     expect((await screen.findAllByText("Cadena íntegra · 3 eventos")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Identidad verificada").length).toBeGreaterThan(0);
     expect(screen.getAllByText("identity.verified").length).toBeGreaterThan(0);
+    expect(screen.getByText("123e4567")).toBeInTheDocument();
+    expect(screen.getByTitle("123e4567-e89b-12d3-a456-426614174000")).toBeInTheDocument();
     expect(screen.getByText("clinician")).toBeInTheDocument();
   });
 
@@ -80,7 +90,7 @@ describe("AuditPage", () => {
     renderWithProviders(<AuditPage />, { route: "/auditoria" });
     await screen.findByText("abcdef123456");
     await user.click(screen.getByLabelText("Evento"));
-    await user.click(await screen.findByRole("option", { name: "policy.blocked_output" }));
+    await user.click(await screen.findByRole("option", { name: /policy\.blocked_output/ }));
     await waitFor(() =>
       expect(
         fetchMock.mock.calls.some(([url]) => String(url).includes("event=policy.blocked_output")),

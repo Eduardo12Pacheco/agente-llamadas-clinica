@@ -9,7 +9,9 @@ import { Select } from "../../components/Select";
 import { EmptyState, ErrorBanner, Skeleton } from "../../components/States";
 import { t } from "../../i18n/t";
 import { api, type AuditRow } from "../../lib/api";
+import { shortId } from "../../lib/format";
 import { useListNavigation } from "../../lib/keys";
+import { eventLabel } from "../../lib/labels";
 import { queryKeys } from "../../lib/query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -136,7 +138,10 @@ export function AuditPage() {
                 setEvent(value === "all" ? "" : value);
                 setScrollTop(0);
               }}
-              options={[{ value: "all", label: t("audit.allEvents") }, ...EVENTS.map((name) => ({ value: name, label: name }))]}
+              options={[
+                { value: "all", label: t("audit.allEvents") },
+                ...EVENTS.map((name) => ({ value: name, label: `${eventLabel(name)} · ${name}` })),
+              ]}
             />
           </div>
           <div className="w-44">
@@ -209,8 +214,13 @@ export function AuditPage() {
                   >
                     <td className="px-4 type-caption tabular text-subtle">{new Date(row.ts).toLocaleString("es-EC")}</td>
                     <td className="px-4 type-small">{row.actor}</td>
-                    <td className="px-4 type-small">{row.event}</td>
-                    <td className="px-4 type-small mono">{row.call_id ?? "—"}</td>
+                    <td className="px-4 type-small">
+                      <span className="block">{eventLabel(row.event)}</span>
+                      <span className="mono type-caption text-subtle">{row.event}</span>
+                    </td>
+                    <td className="px-4 type-small mono" title={row.call_id ?? undefined}>
+                      {row.call_id ? shortId(row.call_id) : "—"}
+                    </td>
                     <td className="px-4 type-small mono">{row.hash_short}</td>
                   </tr>
                 ))}
@@ -228,7 +238,7 @@ export function AuditPage() {
         onOpenChange={(open) => {
           if (!open) setSelected(null);
         }}
-        title={selectedRow?.event ?? t("audit.payload")}
+        title={selectedRow ? eventLabel(selectedRow.event) : t("audit.payload")}
         closeLabel={t("actions.close")}
       >
         {selectedRow ? (
@@ -237,8 +247,15 @@ export function AuditPage() {
             <dd className="tabular">{new Date(selectedRow.ts).toLocaleString("es-EC")}</dd>
             <dt className="text-muted">{t("audit.actor")}</dt>
             <dd>{selectedRow.actor}</dd>
+            <dt className="text-muted">{t("audit.event")}</dt>
+            <dd>
+              <span className="block">{eventLabel(selectedRow.event)}</span>
+              <span className="mono type-caption text-subtle">{selectedRow.event}</span>
+            </dd>
             <dt className="text-muted">{t("audit.call")}</dt>
-            <dd className="mono">{selectedRow.call_id ?? "—"}</dd>
+            <dd className="mono" title={selectedRow.call_id ?? undefined}>
+              {selectedRow.call_id ? shortId(selectedRow.call_id) : "—"}
+            </dd>
             <dt className="text-muted">{t("audit.hash")}</dt>
             <dd className="mono">{selectedRow.hash_short}</dd>
           </dl>

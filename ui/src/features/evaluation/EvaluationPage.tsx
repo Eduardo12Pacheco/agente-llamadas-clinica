@@ -12,8 +12,9 @@ import { Table } from "../../components/Table";
 import { Tabs } from "../../components/Tabs";
 import { t } from "../../i18n/t";
 import { api, type EvalRun, type EvalScenario } from "../../lib/api";
-import { formatDateTime } from "../../lib/format";
+import { formatDateTime, shortId } from "../../lib/format";
 import { useListNavigation } from "../../lib/keys";
+import { identityStatusLabel, tagLabel, toolLabel } from "../../lib/labels";
 import { useEventStream } from "../../lib/sse";
 
 function metric(summary: Record<string, unknown>, key: string): number | null {
@@ -122,7 +123,15 @@ export function EvaluationPage() {
       onRowClick={(row) => setSelected(row.id)}
       empty={<EmptyState title={t("evaluation.historyEmpty")} icon={<FlaskConical />} />}
       columns={[
-        { key: "id", header: t("evaluation.scenarioId"), render: (row) => <span className="mono">{row.id}</span> },
+        {
+          key: "id",
+          header: t("evaluation.scenarioId"),
+          render: (row) => (
+            <span className="mono" title={row.id}>
+              {shortId(row.id)}
+            </span>
+          ),
+        },
         { key: "title", header: t("evaluation.scenarioTitle"), render: (row) => row.title },
         {
           key: "tags",
@@ -131,8 +140,8 @@ export function EvaluationPage() {
             <span className="flex flex-wrap gap-1">
               {row.adversarial ? <Badge tone="danger">{t("evaluation.adversarial")}</Badge> : null}
               {row.tags.map((tag) => (
-                <Badge key={tag} tone="neutral">
-                  {tag}
+                <Badge key={tag} tone="neutral" title={tag}>
+                  {tagLabel(tag)}
                 </Badge>
               ))}
             </span>
@@ -235,8 +244,8 @@ export function EvaluationPage() {
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-1">
               {selectedScenario.tags.map((tag) => (
-                <Badge key={tag} tone="neutral">
-                  {tag}
+                <Badge key={tag} tone="neutral" title={tag}>
+                  {tagLabel(tag)}
                 </Badge>
               ))}
               {selectedScenario.adversarial ? <Badge tone="danger">{t("evaluation.adversarial")}</Badge> : null}
@@ -275,13 +284,30 @@ export function EvaluationPage() {
                 </div>
                 <div>
                   <p className="type-small text-muted">{t("evaluation.toolsCalled")}</p>
-                  <p className="mono type-small">
-                    {selectedResult.tools_called.join(", ") || t("evaluation.missing")}
+                  <p className="flex flex-wrap gap-x-3 gap-y-1 type-small">
+                    {selectedResult.tools_called.length === 0
+                      ? t("evaluation.missing")
+                      : selectedResult.tools_called.map((tool) => (
+                          <span key={tool} className="inline-flex items-baseline gap-1">
+                            {toolLabel(tool)}
+                            <span className="mono type-caption text-subtle">{tool}</span>
+                          </span>
+                        ))}
                   </p>
                 </div>
                 <div>
                   <p className="type-small text-muted">{t("evaluation.identity")}</p>
-                  <p className="type-small">{selectedResult.identity_status ?? t("evaluation.missing")}</p>
+                  <p className="type-small">
+                    {selectedResult.identity_status
+                      ? identityStatusLabel(selectedResult.identity_status)
+                      : t("evaluation.missing")}
+                    {selectedResult.identity_status ? (
+                      <span className="mono type-caption text-subtle">
+                        {" "}
+                        {selectedResult.identity_status}
+                      </span>
+                    ) : null}
+                  </p>
                 </div>
               </>
             ) : (

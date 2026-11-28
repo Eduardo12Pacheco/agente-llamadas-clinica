@@ -5,12 +5,13 @@ import { useNavigate } from "react-router-dom";
 import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
 import { Drawer } from "../../components/Drawer";
+import { IdValue } from "../../components/IdValue";
 import { Select } from "../../components/Select";
 import { EmptyState, ErrorBanner, Skeleton } from "../../components/States";
 import { WeekGrid, type GridAppointment, guayaquilWallClock } from "../../components/WeekGrid";
 import { t } from "../../i18n/t";
 import { api, type Appointment } from "../../lib/api";
-import { formatDate, formatTime } from "../../lib/format";
+import { formatDate, formatTime, shortId } from "../../lib/format";
 import { useAgenda } from "./useAgenda";
 
 const DAYS = [
@@ -134,7 +135,7 @@ export function AgendaPage() {
         id: appointment.id,
         start_at: appointment.start_at,
         end_at: appointment.end_at,
-        title: appointment.patient_name ?? appointment.patient_id,
+        title: appointment.patient_name ?? shortId(appointment.patient_id),
         subtitle: `${serviceLabel(appointment.service_code)} · ${practitionerLabel(appointment.practitioner_id)}`,
         status: appointment.status,
       })),
@@ -279,7 +280,7 @@ export function AgendaPage() {
         {selectedAppointment ? (
           <dl className="grid grid-cols-[130px_1fr] gap-x-3 gap-y-2 type-small">
             <dt className="text-muted">{t("agenda.patient")}</dt>
-            <dd>{selectedAppointment.patient_name ?? selectedAppointment.patient_id}</dd>
+            <dd>{selectedAppointment.patient_name ?? shortId(selectedAppointment.patient_id)}</dd>
             <dt className="text-muted">{t("agenda.service")}</dt>
             <dd>{serviceLabel(selectedAppointment.service_code)}</dd>
             <dt className="text-muted">{t("agenda.practitionerLabel")}</dt>
@@ -301,7 +302,7 @@ export function AgendaPage() {
             {selectedAppointment.created_by_call_id ? (
               <>
                 <dt className="text-muted">{t("agenda.createdByCall")}</dt>
-                <dd className="mono">{selectedAppointment.created_by_call_id}</dd>
+                <dd><IdValue value={selectedAppointment.created_by_call_id} /></dd>
               </>
             ) : null}
           </dl>

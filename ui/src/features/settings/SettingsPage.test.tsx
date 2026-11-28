@@ -75,6 +75,17 @@ describe("SettingsPage", () => {
     expect(screen.getAllByText("Políticas").length).toBeGreaterThan(0);
   });
 
+  it("humanizes the demo provider, tool names and risk labels", async () => {
+    const user = userEvent.setup();
+    mockFetch(routes(() => jsonResponse(settingsPayload())));
+    renderWithProviders(<SettingsPage />, { route: "/ajustes" });
+    await user.click(await screen.findByLabelText("Proveedor"));
+    expect(await screen.findByRole("option", { name: "Modelo demo" })).toBeInTheDocument();
+    expect(screen.getByText("Cancelar cita")).toBeInTheDocument();
+    expect(screen.getByText("cancel_appointment")).toBeInTheDocument();
+    expect(screen.getAllByText("Riesgo medio").length).toBeGreaterThan(0);
+  });
+
   it("shows the error banner and retries", async () => {
     const user = userEvent.setup();
     let attempts = 0;

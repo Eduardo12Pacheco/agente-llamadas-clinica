@@ -14,6 +14,7 @@ import { useToast } from "../../components/Toast";
 import { t } from "../../i18n/t";
 import { api, type PolicyTool } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { riskLabel, toolLabel } from "../../lib/labels";
 import { useEventStream } from "../../lib/sse";
 
 function text(values: Record<string, unknown>, key: string, fallback = ""): string {
@@ -175,7 +176,7 @@ export function SettingsPage() {
                   options={[
                     { value: "ollama", label: "Ollama" },
                     { value: "openai", label: "OpenAI" },
-                    { value: "fake", label: "Fake" },
+                    { value: "fake", label: t("settings.providerDemo") },
                   ]}
                 />
                 <Input
@@ -427,13 +428,31 @@ export function SettingsPage() {
                   rows={policy.data ?? []}
                   getRowId={(row) => row.tool}
                   columns={[
-                    { key: "tool", header: t("settings.tool"), render: (row) => <span className="mono">{row.tool}</span> },
+                    {
+                      key: "tool",
+                      header: t("settings.tool"),
+                      render: (row) => (
+                        <span>
+                          {toolLabel(row.tool)}{" "}
+                          <span className="mono type-caption text-subtle">{row.tool}</span>
+                        </span>
+                      ),
+                    },
                     {
                       key: "verified",
                       header: t("settings.verified"),
                       render: (row) => (row.requires_verified ? t("settings.yes") : t("settings.no")),
                     },
-                    { key: "risk", header: t("settings.risk"), render: (row) => row.risk },
+                    {
+                      key: "risk",
+                      header: t("settings.risk"),
+                      render: (row) => (
+                        <span>
+                          {riskLabel(row.risk)}{" "}
+                          <span className="mono type-caption text-subtle">{row.risk}</span>
+                        </span>
+                      ),
+                    },
                     {
                       key: "approval",
                       header: t("settings.approval"),

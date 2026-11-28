@@ -101,6 +101,15 @@ describe("CallsPage", () => {
     expect(callsCalls.length).toBeGreaterThanOrEqual(2);
   });
 
+  it("uses an icon search field with one accessible label and scrollable filter pills", async () => {
+    mockFetch(baseRoutes(() => jsonResponse([summary("CALL-1", "Ana Torres")])));
+    renderPage();
+    const search = await screen.findByRole("searchbox", { name: "Buscar llamadas" });
+    expect(search).toHaveAttribute("placeholder", "Nombre, texto o ID");
+    expect(screen.queryByText("Buscar por nombre, texto o ID")).not.toBeInTheDocument();
+    expect(screen.getByTestId("call-filters")).toHaveClass("overflow-x-auto");
+  });
+
   it("updates the list when an SSE event arrives", async () => {
     const FakeEventSource = installFakeEventSource();
     const calls = [summary("CALL-1", "Ana Torres")];

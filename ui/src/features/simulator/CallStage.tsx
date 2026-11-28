@@ -144,7 +144,7 @@ export function CallStage({
         <div className="flex flex-col items-center gap-3">
           <CallRing state={state} active={active} levelDb={levelDb} onStart={onStart} onHangup={onHangup} />
           <div className="flex w-full max-w-xl flex-wrap items-end justify-center gap-2">
-            <div className="min-w-52 flex-1">
+            <div className="w-full max-w-80 min-w-52 flex-1">
               <Select
                 label={t("sim.device")}
                 value={inputDevice}

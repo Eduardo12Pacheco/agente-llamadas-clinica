@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
+import { Search } from "lucide-react";
 import { Avatar } from "../../components/Avatar";
 import { StatusBadge } from "../../components/Badge";
-import { Input } from "../../components/Input";
 import { LiveDot } from "../../components/LiveDot";
 import { Button } from "../../components/Button";
 import { EmptyState, ErrorBanner, Skeleton } from "../../components/States";
@@ -83,15 +83,30 @@ export function CallList({
         </div>
       </header>
       <div className="flex shrink-0 flex-col gap-2 border-b border-border p-3">
-        <Input
-          label={t("calls.search")}
-          value={search}
-          onChange={(event) => onSearch(event.target.value)}
-          placeholder={t("calls.search")}
-          aria-label={t("calls.searchAria")}
-          className="h-8"
-        />
-        <div className="flex flex-wrap gap-1" role="group" aria-label={t("calls.filterAll")}>
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+            aria-hidden="true"
+          />
+          <label htmlFor="call-search" className="sr-only">
+            {t("calls.searchAria")}
+          </label>
+          <input
+            id="call-search"
+            type="search"
+            autoComplete="off"
+            value={search}
+            onChange={(event) => onSearch(event.target.value)}
+            placeholder={t("calls.searchPlaceholder")}
+            className="h-8 w-full rounded-sm border border-border bg-surface pl-8 pr-3 type-small text-text placeholder:text-subtle focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
+          />
+        </div>
+        <div
+          data-testid="call-filters"
+          className="flex gap-1 overflow-x-auto pb-0.5"
+          role="group"
+          aria-label={t("calls.filterAll")}
+        >
           {FILTERS.map((entry) => (
             <button
               key={entry.value}
@@ -100,8 +115,8 @@ export function CallList({
               onClick={() => onFilter(entry.value)}
               className={
                 filter === entry.value
-                  ? "rounded-pill bg-accent-soft px-2 py-0.5 type-caption text-accent"
-                  : "rounded-pill px-2 py-0.5 type-caption text-muted hover:bg-surface-2"
+                  ? "shrink-0 whitespace-nowrap rounded-pill bg-accent-soft px-2 py-0.5 type-caption text-accent"
+                  : "shrink-0 whitespace-nowrap rounded-pill px-2 py-0.5 type-caption text-muted hover:bg-surface-2"
               }
             >
               {entry.label}

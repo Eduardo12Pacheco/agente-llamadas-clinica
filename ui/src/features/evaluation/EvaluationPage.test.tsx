@@ -84,6 +84,18 @@ describe("EvaluationPage", () => {
     expect(screen.getByText("Adversario")).toBeInTheDocument();
   });
 
+  it("humanizes scenario tags and keeps the raw id as secondary text", async () => {
+    const user = userEvent.setup();
+    mockFetch(routes(() => jsonResponse(evalRun())));
+    renderWithProviders(<EvaluationPage />, { route: "/evaluacion" });
+    expect(await screen.findByText("Reserva")).toBeInTheDocument();
+    expect(screen.getByText("Inyección")).toBeInTheDocument();
+    expect(screen.getAllByTitle("booking").length).toBeGreaterThan(0);
+    await user.click(screen.getByText("Booking"));
+    expect(await screen.findByText("book_appointment")).toBeInTheDocument();
+    expect(screen.getByText("Agendar cita")).toBeInTheDocument();
+  });
+
   it("opens the scenario drawer with failures and replies", async () => {
     const user = userEvent.setup();
     mockFetch(routes(() => jsonResponse(evalRun())));
