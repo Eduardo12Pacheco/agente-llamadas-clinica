@@ -261,8 +261,10 @@ class ClinicVoiceAgent:
         knowledge_factory: KnowledgeFactory | None = None,
         event_bus: EventBus | None = None,
         tools: Sequence[BaseTool] = (),
+        close_resources: Callable[[], None] | None = None,
     ) -> None:
         self.settings = settings
+        self._close_resources = close_resources
         self._services = services
         self._chat_model = chat_model
         self._tool_executor = tool_executor
@@ -320,9 +322,11 @@ class ClinicVoiceAgent:
         self._graph = build_graph(None, saver)
 
     async def aclose(self) -> None:
-        """Close the checkpointer and release every per-call context."""
+        """Close the checkpointer, release every per-call context and owned resources."""
         await self._close_saver()
         self._contexts.clear()
+        if self._close_resources is not None:
+            self._close_resources()
 
     async def _close_saver(self) -> None:
         if self._saver_cm is not None:
