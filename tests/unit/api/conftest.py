@@ -143,7 +143,12 @@ def api(tmp_path: Path) -> Iterator[ApiHarness]:
 def call_row(api: ApiHarness):
     """Create one ended call with a caller and an agent turn."""
 
-    def factory(call_id: str = "CALL-0001", *, ended: bool = True) -> str:
+    def factory(
+        call_id: str = "CALL-0001",
+        *,
+        ended: bool = True,
+        decisions: list[dict[str, Any]] | None = None,
+    ) -> str:
         services = api.state.services
         services.calls.start(call_id=call_id, channel="browser", caller_label="browser")
         services.calls.append_turn(
@@ -152,6 +157,8 @@ def call_row(api: ApiHarness):
             role="caller",
             source="speech",
             text="Hola, quiero una cita",
+            started_ms=0,
+            ended_ms=1200,
         )
         services.calls.append_turn(
             call_id=call_id,
@@ -159,7 +166,10 @@ def call_row(api: ApiHarness):
             role="agent",
             source="text",
             text="Con gusto, ¿cuál es su cédula?",
+            started_ms=1200,
+            ended_ms=2400,
             first_audio_ms=900,
+            decisions=decisions,
         )
         services.calls.attach_summary(call_id, "Resumen de la llamada de prueba.")
         if ended:

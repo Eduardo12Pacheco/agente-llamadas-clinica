@@ -10,7 +10,9 @@ from fastapi.responses import FileResponse
 
 from clinic_voice_agent.adapters.api.deps import AuthDep, StateDep, WriteAuthDep
 from clinic_voice_agent.adapters.api.schemas import (
+    BlockedToolOut,
     CallDetailOut,
+    CallIdentityOut,
     CallSummaryOut,
     CallTurnOut,
     TicketOut,
@@ -68,12 +70,74 @@ def _turn(turn: CallTurnRecord) -> CallTurnOut:
         text=turn.text_redacted,
         interrupted=turn.interrupted,
         confidence=turn.confidence,
+        started_ms=turn.started_ms,
+        ended_ms=turn.ended_ms,
         endpoint_ms=turn.endpoint_ms,
         stt_ms=turn.stt_ms,
         llm_first_token_ms=turn.llm_first_token_ms,
         llm_total_ms=turn.llm_total_ms,
         tts_first_chunk_ms=turn.tts_first_chunk_ms,
         first_audio_ms=turn.first_audio_ms,
+        decisions=[dict(item) for item in turn.decisions],
+    )
+
+
+def _call_state(call: CallRecord, events: list[object]) -> str:
+    value: str | None = None
+    for event in events:
+        if getattr(event, "type", "") == "call.state":
+            data = getattr(event, "data", {}) or {}
+            value = str(data.get("value", "")) or value
+    if value:
+        return value
+    return "listening" if call.status == "active" else "ended"
+
+
+def _identity(
+    call: CallRecord, turns: list[CallTurnRecord], events: list[object]
+) -> CallIdentityOut:
+    status = "verified" if call.verified else "anonymous"
+    attempts_left = 3
+    failed_attempts = 0
+    for event in events:
+        if getattr(event, "type", "") != "identity.state":
+            continue
+        data = getattr(event, "data", {}) or {}
+        if not call.verified:
+            status = str(data.get("status", status)) or status
+        failed_attempts = int(data.get("failed_attempts", failed_attempts) or 0)
+        attempts_left = int(data.get("attempts_left", attempts_left) or attempts_left)
+
+    blocked: list[BlockedToolOut] = []
+    seen: set[str] = set()
+    for turn in turns:
+        for decision in turn.decisions:
+            if decision.get("step") != "tool" or decision.get("status") != "needs_identity":
+                continue
+            tool = str(decision.get("tool", ""))
+            if tool and tool not in seen:
+                seen.add(tool)
+                blocked.append(BlockedToolOut(tool=tool, reason="requires_identity"))
+
+    cedula_collected = call.verified or status in {
+        "confirming_cedula",
+        "collecting_dob",
+        "confirming_dob",
+    }
+    cedula_match: bool | None
+    if call.verified:
+        cedula_match = True
+    elif failed_attempts > 0 or status == "locked":
+        cedula_match = False
+    else:
+        cedula_match = None
+    return CallIdentityOut(
+        status=status,
+        attempts_left=max(0, attempts_left),
+        cedula_requested=status != "anonymous" or bool(blocked),
+        cedula_collected=cedula_collected,
+        cedula_match=cedula_match,
+        blocked_tools=blocked,
     )
 
 
@@ -104,7 +168,7 @@ async def list_calls(
 
 
 @router.get("/{call_id}", response_model=CallDetailOut)
-async def get_call(call_id: str, state: StateDep) -> CallDetailOut:
+async def get_call(call_id: str, auth: AuthDep, state: StateDep) -> CallDetailOut:
     """Return one call with redacted turns, its ticket and recent events."""
     call = state.services.calls_repo.get(call_id)
     if call is None:
@@ -112,6 +176,8 @@ async def get_call(call_id: str, state: StateDep) -> CallDetailOut:
     tickets = state.services.tickets.list_for_call(call_id)
     ticket = tickets[-1] if tickets else None
     events = state.events.events(call_id=call_id)
+    turns = state.services.calls_repo.list_turns(call_id)
+    recording_available = auth.user.role in {"clinician", "admin"} and bool(call.recording_path)
     return CallDetailOut(
         id=call.id,
         channel=call.channel,
@@ -126,7 +192,10 @@ async def get_call(call_id: str, state: StateDep) -> CallDetailOut:
         risk_score=call.risk_score,
         summary=call.summary,
         duration_ms=call.duration_ms,
-        turns=[_turn(turn) for turn in state.services.calls_repo.list_turns(call_id)],
+        state=_call_state(call, list(events)),
+        recording_available=recording_available,
+        identity=_identity(call, turns, list(events)),
+        turns=[_turn(turn) for turn in turns],
         ticket=(
             TicketOut(
                 id=ticket.id,

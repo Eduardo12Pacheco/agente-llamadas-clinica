@@ -77,6 +77,87 @@ def test_calls_list_and_detail(api, call_row) -> None:
     assert api.client.get("/api/v1/calls/UNKNOWN").status_code == 404
 
 
+def test_call_detail_exposes_voice_visibility_fields(api, call_row) -> None:
+    chain = [
+        {"step": "guard", "status": "ok", "kinds": []},
+        {"step": "intent", "value": "book"},
+        {"step": "identity", "status": "verified"},
+        {"step": "tool", "tool": "book_appointment", "status": "allow", "executed": True},
+        {"step": "output", "status": "ok"},
+    ]
+    call_id = call_row("CALL-4000", decisions=chain)
+    api.state.services.calls.mark_verified(call_id, patient_id="P0001")
+    api.bus.emit("call.state", call_id, {"value": "speaking"})
+
+    api.login()
+    body = api.client.get(f"/api/v1/calls/{call_id}").json()
+
+    assert body["state"] == "speaking"
+    assert body["recording_available"] is False
+    assert body["turns"][1]["started_ms"] == 1200
+    assert body["turns"][1]["ended_ms"] == 2400
+    assert body["turns"][1]["decisions"] == chain
+    identity = body["identity"]
+    assert identity["status"] == "verified"
+    assert identity["attempts_left"] == 3
+    assert identity["cedula_requested"] is True
+    assert identity["cedula_collected"] is True
+    assert identity["cedula_match"] is True
+    assert identity["blocked_tools"] == []
+
+
+def test_unverified_call_exposes_the_verification_panel_data(api, call_row) -> None:
+    chain = [
+        {"step": "guard", "status": "ok", "kinds": []},
+        {"step": "intent", "value": "appointments"},
+        {"step": "identity", "status": "required"},
+        {
+            "step": "tool",
+            "tool": "get_my_appointments",
+            "status": "needs_identity",
+            "executed": False,
+        },
+        {"step": "output", "status": "ok"},
+    ]
+    call_id = call_row("CALL-4100", decisions=chain)
+
+    api.login()
+    body = api.client.get(f"/api/v1/calls/{call_id}").json()
+    identity = body["identity"]
+    assert identity["status"] == "anonymous"
+    assert identity["attempts_left"] == 3
+    assert identity["cedula_requested"] is True
+    assert identity["cedula_collected"] is False
+    assert identity["cedula_match"] is None
+    assert identity["blocked_tools"] == [
+        {"tool": "get_my_appointments", "reason": "requires_identity"}
+    ]
+
+    api.bus.emit(
+        "identity.state",
+        call_id,
+        {"status": "collecting_cedula", "failed_attempts": 1, "attempts_left": 2},
+    )
+    body = api.client.get(f"/api/v1/calls/{call_id}").json()
+    identity = body["identity"]
+    assert identity["status"] == "collecting_cedula"
+    assert identity["attempts_left"] == 2
+    assert identity["cedula_match"] is False
+
+
+def test_recording_availability_is_role_scoped(api, call_row) -> None:
+    call_id = call_row("CALL-4200")
+    api.state.services.calls_repo.update(call_id, recording_path="recording.wav")
+
+    api.login("recepcion")
+    reception = api.client.get(f"/api/v1/calls/{call_id}").json()
+    assert reception["recording_available"] is False
+
+    api.login("clinician")
+    clinician = api.client.get(f"/api/v1/calls/{call_id}").json()
+    assert clinician["recording_available"] is True
+
+
 def test_call_filter_and_operator_actions(api, call_row) -> None:
     call_id = call_row("CALL-2000")
     token = api.login()

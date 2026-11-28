@@ -279,6 +279,24 @@
         "title": "AuditRowOut",
         "type": "object"
       },
+      "BlockedToolOut": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "reason"
+        ],
+        "title": "BlockedToolOut",
+        "type": "object"
+      },
       "CallDetailOut": {
         "properties": {
           "caller_label": {
@@ -342,6 +360,9 @@
             "title": "Id",
             "type": "string"
           },
+          "identity": {
+            "$ref": "#/components/schemas/CallIdentityOut"
+          },
           "owner": {
             "title": "Owner",
             "type": "string"
@@ -357,6 +378,11 @@
             ],
             "title": "Patient Id"
           },
+          "recording_available": {
+            "default": false,
+            "title": "Recording Available",
+            "type": "boolean"
+          },
           "risk_score": {
             "default": 0,
             "title": "Risk Score",
@@ -365,6 +391,11 @@
           "started_at": {
             "format": "date-time",
             "title": "Started At",
+            "type": "string"
+          },
+          "state": {
+            "default": "ended",
+            "title": "State",
             "type": "string"
           },
           "status": {
@@ -413,6 +444,50 @@
           "started_at"
         ],
         "title": "CallDetailOut",
+        "type": "object"
+      },
+      "CallIdentityOut": {
+        "properties": {
+          "attempts_left": {
+            "default": 3,
+            "title": "Attempts Left",
+            "type": "integer"
+          },
+          "blocked_tools": {
+            "items": {
+              "$ref": "#/components/schemas/BlockedToolOut"
+            },
+            "title": "Blocked Tools",
+            "type": "array"
+          },
+          "cedula_collected": {
+            "default": false,
+            "title": "Cedula Collected",
+            "type": "boolean"
+          },
+          "cedula_match": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cedula Match"
+          },
+          "cedula_requested": {
+            "default": false,
+            "title": "Cedula Requested",
+            "type": "boolean"
+          },
+          "status": {
+            "default": "anonymous",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "CallIdentityOut",
         "type": "object"
       },
       "CallSummary": {
@@ -567,6 +642,25 @@
             ],
             "title": "Confidence"
           },
+          "decisions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "ended_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended Ms"
+          },
           "endpoint_ms": {
             "anyOf": [
               {
@@ -627,6 +721,17 @@
           "source": {
             "title": "Source",
             "type": "string"
+          },
+          "started_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started Ms"
           },
           "stt_ms": {
             "anyOf": [

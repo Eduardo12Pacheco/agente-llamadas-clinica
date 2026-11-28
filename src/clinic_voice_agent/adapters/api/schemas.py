@@ -72,12 +72,15 @@ class CallTurnOut(BaseModel):
     text: str
     interrupted: bool = False
     confidence: float | None = None
+    started_ms: int | None = None
+    ended_ms: int | None = None
     endpoint_ms: int | None = None
     stt_ms: int | None = None
     llm_first_token_ms: int | None = None
     llm_total_ms: int | None = None
     tts_first_chunk_ms: int | None = None
     first_audio_ms: int | None = None
+    decisions: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class TicketOut(BaseModel):
@@ -87,6 +90,20 @@ class TicketOut(BaseModel):
     status: str
     summary: str | None = None
     created_at: datetime
+
+
+class BlockedToolOut(BaseModel):
+    tool: str
+    reason: str
+
+
+class CallIdentityOut(BaseModel):
+    status: str = "anonymous"
+    attempts_left: int = 3
+    cedula_requested: bool = False
+    cedula_collected: bool = False
+    cedula_match: bool | None = None
+    blocked_tools: list[BlockedToolOut] = Field(default_factory=list)
 
 
 class CallDetailOut(BaseModel):
@@ -103,6 +120,9 @@ class CallDetailOut(BaseModel):
     risk_score: int = 0
     summary: str | None = None
     duration_ms: int | None = None
+    state: str = "ended"
+    recording_available: bool = False
+    identity: CallIdentityOut = Field(default_factory=CallIdentityOut)
     turns: list[CallTurnOut] = Field(default_factory=list)
     ticket: TicketOut | None = None
     events: list[dict[str, Any]] = Field(default_factory=list)
