@@ -341,12 +341,18 @@ jobs:
         shell: bash
         run: |
           cd release
+          shopt -s nullglob
+          assets=(*.tar.gz *.zip)
+          test "${#assets[@]}" -gt 0
+          # Bare asset names: install.sh and install.ps1 match the name exactly.
+          # Some sha256sum builds mark binary-mode input with " *"; normalize it.
           if command -v sha256sum >/dev/null 2>&1; then
-            sha256sum ./*.tar.gz ./*.zip 2>/dev/null > SHA256SUMS || true
+            sha256sum "${assets[@]}"
           else
-            shasum -a 256 ./*.tar.gz ./*.zip 2>/dev/null > SHA256SUMS || true
-          fi
+            shasum -a 256 "${assets[@]}"
+          fi | sed -E 's/ \*/  /' > SHA256SUMS
           test -s SHA256SUMS
+          cat SHA256SUMS
       - name: Install and uninstall (Linux/macOS)
         if: runner.os != 'Windows'
         shell: bash
