@@ -1,17 +1,35 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { renderWithProviders } from "../test-utils";
+import { jsonResponse, mockFetch, renderWithProviders } from "../test-utils";
+import { approval } from "../features/test-helpers";
 import { NavRail } from "./NavRail";
 
 describe("NavRail", () => {
   it("links every screen and highlights the active route", async () => {
     renderWithProviders(<NavRail />, { route: "/llamadas" });
+    const nav = screen.getByRole("navigation", { name: "Navegación principal" });
+    expect(nav).toBeInTheDocument();
     const calls = await screen.findByRole("link", { name: "Llamadas" });
     expect(calls).toHaveAttribute("aria-current", "page");
     for (const name of ["Simulador", "Aprobaciones", "Agenda", "Auditoría", "Trazas", "Evaluación", "Ajustes"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
+  });
+
+  it("pins the pending approvals count inside the rail icon", async () => {
+    mockFetch([
+      {
+        match: (url: string) => url.includes("/approvals?status=pending"),
+        response: () => jsonResponse([approval()]),
+      },
+    ]);
+    renderWithProviders(<NavRail />, { route: "/llamadas" });
+    const badge = await screen.findByTestId("nav-approval-badge");
+    expect(badge).toHaveTextContent("1");
+    expect(badge).toHaveClass("absolute");
+    expect(badge.closest("a")).toHaveAttribute("href", "/aprobaciones");
+    expect(badge.closest("nav")).toHaveAttribute("aria-label", "Navegación principal");
   });
 
   it("expands and persists the labels", async () => {

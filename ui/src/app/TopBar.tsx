@@ -18,12 +18,15 @@ export function TopBar({ onOpenPalette }: { onOpenPalette: () => void }) {
   const settings = useQuery({ queryKey: ["settings-summary"], queryFn: api.settings });
   const llmOk = ready.data?.llm.ok ?? false;
   const configuredModel = settings.data?.values.llm_model;
+  const configuredProvider = settings.data?.values.llm_provider;
+  const provider =
+    typeof configuredProvider === "string" && configuredProvider ? configuredProvider : null;
+  const detail = ready.data?.llm.detail ?? "";
+  const fake = provider === "fake" || /fake/i.test(detail);
   const model =
     typeof configuredModel === "string" && configuredModel
       ? configuredModel
-      : ready.data?.llm.detail && ready.data.llm.detail !== "ok"
-        ? ready.data.llm.detail
-        : "qwen2.5:7b-instruct";
+      : "qwen2.5:7b-instruct";
   const stt = ready.data?.stt.detail || "fake";
   const voice = ready.data?.tts.detail || "fake";
   const demo = Boolean(settings.data?.values.synthetic_data);
@@ -47,10 +50,32 @@ export function TopBar({ onOpenPalette }: { onOpenPalette: () => void }) {
       </button>
       <div className="ml-auto flex items-center gap-2">
         {llmOk ? (
-          <Badge tone="success">{t("topbar.modelOk", { model })}</Badge>
+          <Badge
+            tone="success"
+            icon={
+              <span
+                data-testid="model-status-dot"
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-pill bg-success"
+              />
+            }
+          >
+            {fake ? t("topbar.modelFake") : t("topbar.modelOk", { model })}
+          </Badge>
         ) : (
           <a href="/ajustes" className="rounded-pill">
-            <Badge tone="danger">{t("topbar.modelDown")}</Badge>
+            <Badge
+              tone="danger"
+              icon={
+                <span
+                  data-testid="model-status-dot"
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-pill bg-danger"
+                />
+              }
+            >
+              {t("topbar.modelDown")}
+            </Badge>
           </a>
         )}
         <Badge tone="neutral">{t("topbar.stt", { model: stt })}</Badge>

@@ -88,17 +88,20 @@ export function NavRail() {
             {isActive ? (
               <span className="absolute inset-y-2 left-0 w-[3px] rounded-pill bg-accent" aria-hidden="true" />
             ) : null}
-            <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
+              <Icon className="h-5 w-5" aria-hidden="true" />
+              {entry.to === "/aprobaciones" && pendingApprovals > 0 ? (
+                <span
+                  data-testid="nav-approval-badge"
+                  aria-label={t("approvals.pendingBadge", { count: pendingApprovals })}
+                  className="absolute -right-2 -top-2 inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-warning-soft px-1 type-caption text-warning-fg"
+                >
+                  {pendingApprovals}
+                </span>
+              ) : null}
+            </span>
             {expanded ? <span className="truncate">{t(entry.labelKey)}</span> : null}
             {!expanded ? <span className="sr-only">{t(entry.labelKey)}</span> : null}
-            {entry.to === "/aprobaciones" && pendingApprovals > 0 ? (
-              <span
-                aria-label={t("approvals.pendingBadge", { count: pendingApprovals })}
-                className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-warning-soft px-1 type-caption text-warning-fg"
-              >
-                {pendingApprovals}
-              </span>
-            ) : null}
           </>
         )}
       </NavLink>
@@ -107,7 +110,7 @@ export function NavRail() {
 
   return (
     <nav
-      aria-label={t("nav.calls")}
+      aria-label={t("nav.ariaLabel")}
       className={clsx(
         "flex shrink-0 flex-col border-r border-border bg-surface py-3",
         expanded ? "w-[220px]" : "w-16",
