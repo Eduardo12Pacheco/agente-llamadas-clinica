@@ -81,6 +81,8 @@ class CallTurnOut(BaseModel):
     tts_first_chunk_ms: int | None = None
     first_audio_ms: int | None = None
     decisions: list[dict[str, Any]] = Field(default_factory=list)
+    trace_id: int | None = None
+    trace_turn: int | None = None
 
 
 class TicketOut(BaseModel):

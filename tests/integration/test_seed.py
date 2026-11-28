@@ -15,6 +15,7 @@ from clinic_voice_agent.adapters.persistence.repositories import (
     AppointmentRepository,
     CallRepository,
     PatientRepository,
+    TraceRepository,
 )
 from clinic_voice_agent.adapters.persistence.seed import (
     DEMO_ROLES,
@@ -157,6 +158,9 @@ def test_seed_call_history_exposes_decision_chains(tmp_path) -> None:
         steps = [str(item.get("step")) for item in turn.decisions]
         assert steps[:3] == ["guard", "intent", "identity"]
         assert "output" in steps
+    traces = TraceRepository(engine)
+    for call_id in call_ids:
+        assert traces.list_for_call(call_id)
     unverified = next(
         turn
         for turn in agent_turns

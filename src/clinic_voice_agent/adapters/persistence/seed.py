@@ -496,6 +496,83 @@ def _demo_decisions(spec: Mapping[str, Any]) -> list[dict[str, Any]]:
     return chain
 
 
+def _demo_trace_spans(agent_turn: CallTurn) -> list[dict[str, Any]]:
+    """Build a plausible trace for a seeded demo call (the console shows it)."""
+    decisions: list[dict[str, Any]] = [dict(item) for item in (agent_turn.decisions or [])]
+    guard: dict[str, Any] = next(
+        (item for item in decisions if item.get("step") == "guard"), {"kinds": []}
+    )
+    identity: dict[str, Any] = next(
+        (item for item in decisions if item.get("step") == "identity"),
+        {"status": "anonymous"},
+    )
+    tools = [item for item in decisions if item.get("step") == "tool"]
+    executed = [str(item.get("tool")) for item in tools if item.get("executed")]
+    steps: list[tuple[str, int, dict[str, Any]]] = [
+        ("endpoint", agent_turn.endpoint_ms or 0, {}),
+        ("stt", agent_turn.stt_ms or 0, {"model": "scripted-fake"}),
+        (
+            "llm",
+            agent_turn.llm_total_ms or 0,
+            {"first_token_ms": agent_turn.llm_first_token_ms or 0},
+        ),
+        ("tts", agent_turn.tts_first_chunk_ms or 0, {"voice": "fake"}),
+        ("input_guard", 3, {"kinds": list(guard.get("kinds") or [])}),
+        ("identity", 18, {"status": identity.get("status", "anonymous")}),
+        (
+            "policy_gate",
+            6,
+            {
+                "decisions": [
+                    {"tool": str(item.get("tool")), "kind": str(item.get("status"))}
+                    for item in tools
+                ]
+            },
+        ),
+        ("execute_tools", 9, {"executed": len(executed), "tools": executed}),
+        ("respond", 2, {"blocked": False}),
+    ]
+    spans: list[dict[str, Any]] = []
+    cursor = 0
+    for name, duration, data in steps:
+        end = cursor + max(1, int(duration))
+        spans.append(
+            {
+                "name": name,
+                "start_ms": cursor,
+                "end_ms": end,
+                "duration_ms": end - cursor,
+                "ok": True,
+                "data": data,
+            }
+        )
+        cursor = end
+    return spans
+
+
+def _build_demo_traces(calls: Sequence[Call], turns: Sequence[CallTurn]) -> list[Trace]:
+    """One persisted trace per seeded demo call so decision chips deep-link."""
+    agent_turns = {turn.call_id: turn for turn in turns if turn.role == "agent"}
+    traces: list[Trace] = []
+    for call in calls:
+        agent_turn = agent_turns.get(call.id)
+        if agent_turn is None:
+            continue
+        traces.append(
+            Trace(
+                call_id=call.id,
+                turn_idx=0,
+                started_at=call.started_at,
+                duration_ms=int(call.duration_ms or 0),
+                spans=_demo_trace_spans(agent_turn),
+                tokens_in=128,
+                tokens_out=48,
+                model="scripted-fake",
+            )
+        )
+    return traces
+
+
 def _build_calls(patients: Sequence[Patient]) -> tuple[list[Call], list[CallTurn]]:
     """Build a small, deterministic history of ended demo calls (T27)."""
     patients_by_id = {patient.id: patient for patient in patients}
@@ -666,6 +743,7 @@ def seed_demo(engine: Any, clock: Clock, *, reset: bool = False) -> SeedReport:
     clinical = _build_clinical_records()
     appointments = _build_appointments(rng, patients)
     calls, call_turns = _build_calls(patients)
+    demo_traces = _build_demo_traces(calls, call_turns)
     changes = [
         AppointmentChange(
             appointment_id="A0003",
@@ -707,6 +785,8 @@ def seed_demo(engine: Any, clock: Clock, *, reset: bool = False) -> SeedReport:
         session.add_all(calls)
         session.flush()
         session.add_all(call_turns)
+        session.flush()
+        session.add_all(demo_traces)
     report = _counts(engine)
     return SeedReport(
         created=True,

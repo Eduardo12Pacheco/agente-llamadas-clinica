@@ -106,6 +106,29 @@ def test_call_detail_exposes_voice_visibility_fields(api, call_row) -> None:
     assert identity["blocked_tools"] == []
 
 
+def test_agent_turn_links_to_its_graph_run_trace(api, call_row) -> None:
+    call_id = call_row("CALL-4300")
+    trace = api.state.services.traces.add(
+        TraceRecord(
+            id=0,
+            call_id=call_id,
+            started_at=api.clock.now(),
+            duration_ms=900,
+            spans=(),
+            tokens_in=12,
+            tokens_out=34,
+            model="scripted-fake",
+            turn_idx=0,
+        )
+    )
+
+    api.login()
+    body = api.client.get(f"/api/v1/calls/{call_id}").json()
+    assert body["turns"][1]["trace_id"] == trace.id
+    assert body["turns"][1]["trace_turn"] == 0
+    assert body["turns"][0]["trace_id"] is None
+
+
 def test_unverified_call_exposes_the_verification_panel_data(api, call_row) -> None:
     chain = [
         {"step": "guard", "status": "ok", "kinds": []},

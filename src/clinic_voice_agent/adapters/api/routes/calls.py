@@ -62,7 +62,9 @@ def _summary(state: StateDep, call: CallRecord) -> CallSummaryOut:
     )
 
 
-def _turn(turn: CallTurnRecord) -> CallTurnOut:
+def _turn(turn: CallTurnRecord, trace: object | None = None) -> CallTurnOut:
+    trace_id = getattr(trace, "id", None) if trace is not None else None
+    trace_turn = getattr(trace, "turn_idx", None) if trace is not None else None
     return CallTurnOut(
         idx=turn.idx,
         role=turn.role,
@@ -79,6 +81,8 @@ def _turn(turn: CallTurnRecord) -> CallTurnOut:
         tts_first_chunk_ms=turn.tts_first_chunk_ms,
         first_audio_ms=turn.first_audio_ms,
         decisions=[dict(item) for item in turn.decisions],
+        trace_id=int(trace_id) if trace_id is not None else None,
+        trace_turn=int(trace_turn) if trace_turn is not None else None,
     )
 
 
@@ -177,6 +181,15 @@ async def get_call(call_id: str, auth: AuthDep, state: StateDep) -> CallDetailOu
     ticket = tickets[-1] if tickets else None
     events = state.events.events(call_id=call_id)
     turns = state.services.calls_repo.list_turns(call_id)
+    traces = state.services.traces.list_for_call(call_id)
+    trace_by_agent: dict[int, object] = {}
+    agent_index = 0
+    for turn in turns:
+        if turn.role != "agent":
+            continue
+        if agent_index < len(traces):
+            trace_by_agent[turn.idx] = traces[agent_index]
+        agent_index += 1
     recording_available = auth.user.role in {"clinician", "admin"} and bool(call.recording_path)
     return CallDetailOut(
         id=call.id,
@@ -195,7 +208,7 @@ async def get_call(call_id: str, auth: AuthDep, state: StateDep) -> CallDetailOu
         state=_call_state(call, list(events)),
         recording_available=recording_available,
         identity=_identity(call, turns, list(events)),
-        turns=[_turn(turn) for turn in turns],
+        turns=[_turn(turn, trace_by_agent.get(turn.idx)) for turn in turns],
         ticket=(
             TicketOut(
                 id=ticket.id,

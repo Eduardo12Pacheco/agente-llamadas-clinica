@@ -748,6 +748,28 @@
             "title": "Text",
             "type": "string"
           },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id"
+          },
+          "trace_turn": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Turn"
+          },
           "tts_first_chunk_ms": {
             "anyOf": [
               {
