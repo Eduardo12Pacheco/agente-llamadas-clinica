@@ -107,7 +107,7 @@ def test_install_creates_an_isolated_venv_and_downloads_the_voice(tmp_path: Path
     venv_command = capture["runs"][0][0]
     assert venv_command[:3] == [sys.executable, "-m", "venv"]
     pip_command = capture["runs"][1][0]
-    assert pip_command[0].endswith(("bin/python", "Scripts/python.exe"))
+    assert Path(pip_command[0]).as_posix().endswith(("bin/python", "Scripts/python.exe"))
     assert pip_command[1:4] == ["-m", "pip", "install"]
     assert pip_command[4] == "piper-tts[http]==1.8.0"
 
