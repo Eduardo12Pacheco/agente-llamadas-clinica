@@ -11,7 +11,7 @@ classified data, and asks a human to approve risky actions. No mandatory keys or
 **Fictional clinic with synthetic data — portfolio demonstration.**
 [Español](README.md) · [Architecture](docs/ARCHITECTURE.md) · [SDK](docs/SDK.md) · [Evaluation](docs/EVAL.md)
 
-![MIT license](https://img.shields.io/badge/license-MIT-0F766E) ![Python 3.12](https://img.shields.io/badge/python-3.12-0F766E) ![Verified locally](https://img.shields.io/badge/verified-locally-15803D)
+![MIT license](https://img.shields.io/badge/license-MIT-0F766E) ![Python 3.12](https://img.shields.io/badge/python-3.12-0F766E) [![CI](https://github.com/Eduardo12Pacheco/agente-llamadas-clinica/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Eduardo12Pacheco/agente-llamadas-clinica/actions/workflows/ci.yml)
 
 ![Demo: call, read-back, approval and audit](docs/assets/demo.gif)
 

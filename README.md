@@ -11,7 +11,7 @@ datos clasificados y pide aprobación humana en acciones de riesgo. Sin claves n
 obligatorias. **Clínica ficticia con datos sintéticos — demostración de portafolio.**
 [English](README.en.md) · [Arquitectura](docs/ARCHITECTURE.md) · [SDK](docs/SDK.md) · [Evaluación](docs/EVAL.md)
 
-![Licencia MIT](https://img.shields.io/badge/licencia-MIT-0F766E) ![Python 3.12](https://img.shields.io/badge/python-3.12-0F766E) ![Verificado localmente](https://img.shields.io/badge/verificado-localmente-15803D)
+![Licencia MIT](https://img.shields.io/badge/licencia-MIT-0F766E) ![Python 3.12](https://img.shields.io/badge/python-3.12-0F766E) [![CI](https://github.com/Eduardo12Pacheco/agente-llamadas-clinica/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Eduardo12Pacheco/agente-llamadas-clinica/actions/workflows/ci.yml)
 
 ![Demostración: llamada, lectura de vuelta, aprobación y auditoría](docs/assets/demo.gif)
 
