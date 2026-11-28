@@ -169,11 +169,15 @@ jobs:
         run: |
           cp install.sh install.ps1 release/
           cd release
+          shopt -s nullglob
+          assets=(*.whl *.tar.gz *.zip)
+          test "${#assets[@]}" -gt 0
+          # Bare asset names so install.sh and install.ps1 match them exactly.
           if command -v sha256sum >/dev/null 2>&1; then
-            sha256sum ./*.whl ./*.tar.gz ./*.zip > SHA256SUMS
+            sha256sum "${assets[@]}"
           else
-            shasum -a 256 ./*.whl ./*.tar.gz ./*.zip > SHA256SUMS
-          fi
+            shasum -a 256 "${assets[@]}"
+          fi | sed -E 's/ \*/  /' > SHA256SUMS
           test -s SHA256SUMS
       - name: Ensure a baseline tag for the changelog
         run: |

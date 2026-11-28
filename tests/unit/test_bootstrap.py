@@ -24,6 +24,7 @@ from clinic_voice_agent.bootstrap import (
     build_vad,
 )
 from clinic_voice_agent.config import Settings
+from tests.support.capabilities import SQLITE_VEC_SKIP_REASON, sqlite_vec_loadable
 
 
 def test_build_fake_chat_model_from_script(tmp_path: Path) -> None:
@@ -58,6 +59,7 @@ def test_build_embedder_fake(tmp_path: Path) -> None:
     assert embedder.dim == 16
 
 
+@pytest.mark.skipif(not sqlite_vec_loadable(), reason=SQLITE_VEC_SKIP_REASON)
 async def test_build_knowledge_ingests_both_indexes(tmp_path: Path) -> None:
     engine = make_engine(tmp_path)
     settings = Settings(home=tmp_path, embed_provider="fake", embed_dim=64)

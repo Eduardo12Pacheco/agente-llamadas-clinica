@@ -65,7 +65,7 @@ async def test_invoke_with_respx_fixture(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("OPENAI_API_KEY", FAKE_KEY)
     route = respx.post(OPENAI_URL).mock(
         return_value=httpx.Response(
-            200, json=json.loads((FIXTURES / "openai_chat.json").read_text())
+            200, json=json.loads((FIXTURES / "openai_chat.json").read_text(encoding="utf-8"))
         )
     )
     port = OpenAIChatModelPort(model="gpt-demo", timeout_s=20)
@@ -87,7 +87,7 @@ async def test_secret_store_key_is_used(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     respx.post(OPENAI_URL).mock(
         return_value=httpx.Response(
-            200, json=json.loads((FIXTURES / "openai_chat.json").read_text())
+            200, json=json.loads((FIXTURES / "openai_chat.json").read_text(encoding="utf-8"))
         )
     )
     port = OpenAIChatModelPort(model="gpt-demo", secret_store=_Store(FAKE_KEY))

@@ -45,13 +45,14 @@ class FileSecretStore:
         payload = json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8")
         fd, temp_name = tempfile.mkstemp(prefix=f".{self._path.name}.", dir=str(self._path.parent))
         try:
-            os.fchmod(fd, 0o600)
+            # os.fchmod does not exist on Windows; close the descriptor first so the
+            # temp file can be renamed or removed there, then set the POSIX mode by path.
             with os.fdopen(fd, "wb") as handle:
                 handle.write(payload)
                 handle.flush()
                 os.fsync(handle.fileno())
+            os.chmod(temp_name, 0o600)
             os.replace(temp_name, self._path)
-            os.chmod(self._path, 0o600)
         except BaseException:
             with contextlib.suppress(FileNotFoundError):
                 os.unlink(temp_name)

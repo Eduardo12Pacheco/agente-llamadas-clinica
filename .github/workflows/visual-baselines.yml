@@ -1,0 +1,52 @@
+name: Visual baselines
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  CLINIC_ADMIN_PASSWORD: test-only
+
+jobs:
+  snapshots:
+    name: Regenerate Linux visual snapshots
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: "12.21.0"
+          run_install: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.9"
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - name: Install Python dependencies
+        run: uv sync --locked
+      - name: Install UI dependencies
+        run: pnpm --dir ui install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm --dir ui exec playwright install --with-deps chromium
+      - name: Build UI
+        run: pnpm --dir ui build
+      - name: Regenerate the visual snapshots on this runner
+        run: pnpm --dir ui exec playwright test e2e/visual.spec.ts --update-snapshots
+      - name: Upload the regenerated snapshots
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: visual-snapshots
+          path: ui/e2e/__screenshots__
+          retention-days: 7

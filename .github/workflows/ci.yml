@@ -49,6 +49,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+    env:
+      # uv-managed and python.org macOS builds of sqlite3 lack loadable extensions,
+      # which sqlite-vec needs; Homebrew's Python is built with them, so macOS uses it.
+      UV_PYTHON_PREFERENCE: ${{ matrix.os == 'macos-latest' && 'only-system' || 'managed' }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.0
@@ -56,6 +60,11 @@ jobs:
           version: "0.13.9"
           python-version: ${{ env.PYTHON_VERSION }}
           enable-cache: true
+      - name: Put Homebrew Python first on macOS
+        if: runner.os == 'macOS'
+        run: |
+          brew install "python@${{ env.PYTHON_VERSION }}"
+          echo "$(brew --prefix "python@${{ env.PYTHON_VERSION }}")/bin" >> "$GITHUB_PATH"
       - name: Install dependencies
         run: uv sync --locked
       - name: Quality gate tests with coverage (Linux)
@@ -67,9 +76,9 @@ jobs:
       - name: Tests (Windows and macOS)
         if: runner.os != 'Linux'
         run: >-
-          uv run pytest
+          uv run --no-sync pytest
           -m "not e2e and not docker and not audio and not slow and not hardware"
-          -q
+          -q -rs
 
   security:
     name: Secret and dependency scan
@@ -261,6 +270,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+    env:
+      # Same interpreter rule as the test job: Homebrew Python on macOS.
+      UV_PYTHON_PREFERENCE: ${{ matrix.os == 'macos-latest' && 'only-system' || 'managed' }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.1
@@ -277,6 +289,11 @@ jobs:
           version: "0.13.9"
           python-version: ${{ env.PYTHON_VERSION }}
           enable-cache: true
+      - name: Put Homebrew Python first on macOS
+        if: runner.os == 'macOS'
+        run: |
+          brew install "python@${{ env.PYTHON_VERSION }}"
+          echo "$(brew --prefix "python@${{ env.PYTHON_VERSION }}")/bin" >> "$GITHUB_PATH"
       - name: Install dependencies
         run: uv sync --locked
       - name: Install UI dependencies and build
@@ -341,12 +358,18 @@ jobs:
         shell: bash
         run: |
           cd release
+          shopt -s nullglob
+          assets=(*.tar.gz *.zip)
+          test "${#assets[@]}" -gt 0
+          # Bare asset names: install.sh and install.ps1 match the name exactly.
+          # Some sha256sum builds mark binary-mode input with " *"; normalize it.
           if command -v sha256sum >/dev/null 2>&1; then
-            sha256sum ./*.tar.gz ./*.zip 2>/dev/null > SHA256SUMS || true
+            sha256sum "${assets[@]}"
           else
-            shasum -a 256 ./*.tar.gz ./*.zip 2>/dev/null > SHA256SUMS || true
-          fi
+            shasum -a 256 "${assets[@]}"
+          fi | sed -E 's/ \*/  /' > SHA256SUMS
           test -s SHA256SUMS
+          cat SHA256SUMS
       - name: Install and uninstall (Linux/macOS)
         if: runner.os != 'Windows'
         shell: bash

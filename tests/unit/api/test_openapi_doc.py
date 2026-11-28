@@ -6,13 +6,17 @@ import tempfile
 from pathlib import Path
 
 from clinic_voice_agent.adapters.api.app import create_app, dump_openapi
+from clinic_voice_agent.adapters.persistence.db import engine_scope
 from clinic_voice_agent.config import Settings
 
 ROOT = Path(__file__).resolve().parents[3]
 
 
 def test_openapi_document_is_current() -> None:
-    with tempfile.TemporaryDirectory(prefix="clinic-openapi-test-") as raw_home:
+    with (
+        tempfile.TemporaryDirectory(prefix="clinic-openapi-test-") as raw_home,
+        engine_scope(Path(raw_home)) as engine,
+    ):
         settings = Settings(
             home=Path(raw_home),
             demo=True,
@@ -21,5 +25,5 @@ def test_openapi_document_is_current() -> None:
             stt_provider="fake",
             tts_engine="fake",
         )
-        document = dump_openapi(create_app(settings))
+        document = dump_openapi(create_app(settings, engine=engine))
     assert (ROOT / "docs" / "openapi.json").read_text(encoding="utf-8") == document

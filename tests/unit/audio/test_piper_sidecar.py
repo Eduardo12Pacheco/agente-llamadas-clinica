@@ -101,13 +101,13 @@ def test_install_creates_an_isolated_venv_and_downloads_the_voice(tmp_path: Path
 
     info = manager.install()
 
-    assert info["venv"].endswith("tts/venv")
+    assert Path(info["venv"]).as_posix().endswith("tts/venv")
     assert store.calls == [("voice", "es_ES-davefx-medium")]
     assert capture["runs"]
     venv_command = capture["runs"][0][0]
     assert venv_command[:3] == [sys.executable, "-m", "venv"]
     pip_command = capture["runs"][1][0]
-    assert pip_command[0].endswith(("bin/python", "Scripts/python.exe"))
+    assert Path(pip_command[0]).as_posix().endswith(("bin/python", "Scripts/python.exe"))
     assert pip_command[1:4] == ["-m", "pip", "install"]
     assert pip_command[4] == "piper-tts[http]==1.8.0"
 
@@ -146,7 +146,7 @@ def test_start_spawns_piper_http_server_and_waits_for_info(tmp_path: Path) -> No
 
     assert info["running"] is True
     command, options = capture["popen"][0]
-    assert command[0].endswith(("bin/python", "Scripts/python.exe"))
+    assert Path(command[0]).as_posix().endswith(("bin/python", "Scripts/python.exe"))
     assert command[1:3] == ["-m", "piper.http_server"]
     assert "es_ES-davefx-medium" in command
     assert "--data-dir" in command

@@ -13,6 +13,7 @@ from clinic_voice_agent.adapters.vectorstore.sqlite_vec_index import KnowledgeIn
 from clinic_voice_agent.application.rag.chunking import Chunk, split_markdown
 from clinic_voice_agent.application.rag.ingest import ingest_kb, load_kb_chunks
 from clinic_voice_agent.application.rag.retriever import HybridKnowledgeSearch
+from tests.support.capabilities import SQLITE_VEC_SKIP_REASON, sqlite_vec_loadable
 
 DOC_LIMPIEZA = """---
 id: limpieza
@@ -89,6 +90,7 @@ async def test_ingest_replaces_changed_documents(tmp_path: Path) -> None:
     assert hits[0][0].doc_id == "endodoncia"
 
 
+@pytest.mark.skipif(not sqlite_vec_loadable(), reason=SQLITE_VEC_SKIP_REASON)
 async def test_vector_search_returns_ranked_hits(tmp_path: Path) -> None:
     index = _index(tmp_path)
     await index.ingest(_chunks())

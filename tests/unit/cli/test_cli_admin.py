@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import os
 from datetime import timedelta
 from pathlib import Path
 
+import pytest
 from sqlalchemy import text
 from typer.testing import CliRunner
 
@@ -47,6 +49,14 @@ def test_seed_can_write_demo_credentials_without_echoing_them(tmp_path: Path) ->
     assert credentials.exists()
     assert "password" in credentials.read_text(encoding="utf-8")
     assert "password" not in result.output.lower()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Windows does not enforce POSIX 0600 file modes")
+def test_demo_credentials_file_is_private_on_posix(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    credentials = tmp_path / "credentials.json"
+    result = _invoke(home, "seed", "--demo-users", "--write-credentials", str(credentials))
+    assert result.exit_code == 0, result.output
     assert oct(credentials.stat().st_mode & 0o777) == "0o600"
 
 

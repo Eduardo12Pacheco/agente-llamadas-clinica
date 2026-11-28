@@ -330,6 +330,7 @@ def build_agent(settings: Settings, ports: AgentPorts | None = None) -> ClinicVo
         knowledge_factory=None if knowledge is not None else knowledge_factory,
         event_bus=resolved.event_bus,
         tools=build_tools(),
+        close_resources=engine.dispose,
     )
 
 
