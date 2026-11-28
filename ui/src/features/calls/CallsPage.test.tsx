@@ -113,6 +113,15 @@ describe("CallsPage", () => {
     expect(await screen.findByText("Luis Vera")).toBeInTheDocument();
   });
 
+  it("renders history durations in the design-system units", async () => {
+    mockFetch(baseRoutes(() => jsonResponse([{ ...summary("CALL-1", "Ana Torres", "ended"), duration_ms: 134_000 }])));
+    renderPage();
+    await userEvent.click(await screen.findByRole("tab", { name: "Historial" }));
+    expect(await screen.findByText("Ana Torres")).toBeInTheDocument();
+    expect(await screen.findByText("2 min 14 s")).toBeInTheDocument();
+    expect(screen.queryByText("00:00")).not.toBeInTheDocument();
+  });
+
   it("opens the call detail with j/k keyboard navigation", async () => {
     const user = userEvent.setup();
     const fetchMock = mockFetch(

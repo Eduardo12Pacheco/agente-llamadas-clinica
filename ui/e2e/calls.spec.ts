@@ -64,7 +64,7 @@ test.describe("Llamadas", () => {
 
     await expect(page.getByRole("heading", { name: label }).first()).toBeVisible();
     await expect(page.getByText("¿Cuánto cuesta una limpieza dental", { exact: false })).toBeVisible();
-    await expect(page.getByText(/1\.er audio \d+ ms/).first()).toBeVisible();
+    await expect(page.getByText(/1\.er audio [\d.,]+ (ms|s)/).first()).toBeVisible();
     await expect(page.getByText("Resumen")).toBeVisible();
   });
 });
