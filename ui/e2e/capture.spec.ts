@@ -81,7 +81,7 @@ test("@capture captures every operator screen in light and dark", async ({ page,
 
     await page.goto(`/llamadas/${bookingCall}`);
     await assertScreen(page, "Llamadas");
-    await expect(page.getByText(/1\.er audio \d+ ms/).first()).toBeVisible();
+    await expect(page.getByText(/1\.er audio [\d.,]+ (ms|s)/).first()).toBeVisible();
     await shoot(page, "llamadas", theme);
 
     await page.goto("/simulador");
@@ -89,7 +89,7 @@ test("@capture captures every operator screen in light and dark", async ({ page,
     await scenarioCard.getByRole("button", { name: "Reproducir escenario" }).click();
     await expect(page.getByText("Escenario en curso: Agendar una limpieza").first()).toBeVisible();
     await expect(page.getByText(/dos turnos disponibles/)).toBeVisible({ timeout: 45_000 });
-    await expect(page.getByText(/1\.er audio \d+ ms/).first()).toBeVisible();
+    await expect(page.getByText(/1\.er audio [\d.,]+ (ms|s)/).first()).toBeVisible();
     await assertScreen(page, "Simulador de llamada");
     await shoot(page, "simulador", theme);
 
@@ -105,6 +105,14 @@ test("@capture captures every operator screen in light and dark", async ({ page,
       if (screen.route === "/trazas") {
         const row = page.getByRole("button", { name: new RegExp(bookingCall) }).first();
         if (await row.count()) await row.click();
+      }
+      if (screen.route === "/evaluacion") {
+        await expect(page.getByText("Tasa de éxito")).toBeVisible();
+        await expect(page.locator("tbody tr").first()).toBeVisible();
+        await expect(page.getByText("Modelo demo · determinista")).toBeVisible();
+      }
+      if (screen.route === "/auditoria") {
+        await expect(page.getByText(/Cadena íntegra/).first()).toBeVisible();
       }
       await assertScreen(page, screen.name);
       await shoot(page, screen.route.slice(1), theme);
