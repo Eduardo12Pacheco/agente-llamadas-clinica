@@ -202,6 +202,9 @@ class CallTurn(Base):
     first_audio_ms: Mapped[int | None] = mapped_column(Integer, nullable=True, info=_tag("P2"))
     interrupted: Mapped[bool] = mapped_column(Boolean, default=False, info=_tag("P0"))
     confidence: Mapped[float | None] = mapped_column(Float, nullable=True, info=_tag("P0"))
+    decisions: Mapped[list[dict[str, Any]] | None] = mapped_column(
+        JSON, nullable=True, info=_tag("P2")
+    )
 
 
 class Ticket(Base):

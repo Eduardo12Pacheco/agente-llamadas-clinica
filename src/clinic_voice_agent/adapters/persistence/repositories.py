@@ -135,6 +135,7 @@ def _turn_record(row: CallTurn) -> CallTurnRecord:
         first_audio_ms=row.first_audio_ms,
         interrupted=row.interrupted,
         confidence=row.confidence,
+        decisions=tuple(row.decisions or ()),
         id=row.id,
     )
 
@@ -530,6 +531,7 @@ class CallRepository:
                 first_audio_ms=turn.first_audio_ms,
                 interrupted=turn.interrupted,
                 confidence=turn.confidence,
+                decisions=[dict(item) for item in turn.decisions] or None,
             )
             session.add(row)
             session.flush()

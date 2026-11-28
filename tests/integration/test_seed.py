@@ -13,6 +13,7 @@ import argon2
 from clinic_voice_agent.adapters.persistence.db import session_scope
 from clinic_voice_agent.adapters.persistence.repositories import (
     AppointmentRepository,
+    CallRepository,
     PatientRepository,
 )
 from clinic_voice_agent.adapters.persistence.seed import (
@@ -137,6 +138,34 @@ def test_seed_includes_realistic_ended_call_history(tmp_path) -> None:
         assert duration_ms == int((ended - started).total_seconds() * 1000)
         assert 60_000 <= duration_ms <= 240_000
         assert by_call[call_id] >= 2
+
+
+def test_seed_call_history_exposes_decision_chains(tmp_path) -> None:
+    _, engine, _, _ = _seed(tmp_path)
+    calls = CallRepository(engine)
+    with engine.connect() as connection:
+        call_ids = [
+            row[0] for row in connection.exec_driver_sql("SELECT id FROM calls ORDER BY started_at")
+        ]
+    agent_turns = []
+    for call_id in call_ids:
+        for turn in calls.list_turns(call_id):
+            if turn.role == "agent":
+                agent_turns.append(turn)
+    assert len(agent_turns) == len(call_ids)
+    for turn in agent_turns:
+        steps = [str(item.get("step")) for item in turn.decisions]
+        assert steps[:3] == ["guard", "intent", "identity"]
+        assert "output" in steps
+    unverified = next(
+        turn
+        for turn in agent_turns
+        if [str(item.get("status")) for item in turn.decisions if item.get("step") == "identity"]
+        == ["required"]
+    )
+    tools = [item for item in unverified.decisions if item.get("step") == "tool"]
+    assert tools
+    assert tools[0]["status"] == "needs_identity"
 
 
 def test_appointments_follow_practitioner_agenda_and_do_not_overlap(tmp_path) -> None:

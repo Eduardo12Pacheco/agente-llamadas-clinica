@@ -174,6 +174,7 @@ class CallTurnRecord:
     first_audio_ms: int | None = None
     interrupted: bool = False
     confidence: float | None = None
+    decisions: tuple[Mapping[str, Any], ...] = ()
     id: int | None = None
 
 

@@ -48,6 +48,7 @@ async def execute_tools_node(state: VoiceState, runtime: Runtime[CallRuntime]) -
     messages: list[ToolMessage] = []
     executed = 0
     failures = 0
+    executed_tools: list[str] = []
     reply_override: str | None = None
     approval = state.get("approval") or {}
     approved_hash = (
@@ -84,6 +85,7 @@ async def execute_tools_node(state: VoiceState, runtime: Runtime[CallRuntime]) -
             continue
 
         filtered = _filter_payload(result.data, result.tags, clearance)
+        executed_tools.append(name)
         messages.append(
             ToolMessage(
                 content=json.dumps(filtered, ensure_ascii=False, default=str),
@@ -142,7 +144,15 @@ async def execute_tools_node(state: VoiceState, runtime: Runtime[CallRuntime]) -
         "reply_exempt": reply_override is not None,
         "notices": notices,
         "unresolved_turns": unresolved,
-        "trace_events": [{"execute_tools": {"executed": executed, "failed": failures}}],
+        "trace_events": [
+            {
+                "execute_tools": {
+                    "executed": executed,
+                    "failed": failures,
+                    "tools": executed_tools,
+                }
+            }
+        ],
     }
 
 

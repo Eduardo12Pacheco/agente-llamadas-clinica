@@ -142,6 +142,21 @@ async def test_full_booking_with_identity_readbacks_and_audit(tmp_path) -> None:
         turns = agent._services.calls_repo.list_turns(call_id)
         assert [turn.role for turn in turns].count("caller") >= 6
         assert any(turn.role == "agent" for turn in turns)
+        chains = [turn.decisions for turn in turns if turn.role == "agent"]
+        assert chains
+        booked = [
+            decision
+            for chain in chains
+            for decision in chain
+            if decision.get("step") == "tool" and decision.get("tool") == "book_appointment"
+        ]
+        assert booked
+        assert booked[-1]["executed"] is True
+        assert any(
+            decision.get("step") == "identity" and decision.get("status") == "verified"
+            for chain in chains
+            for decision in chain
+        )
 
         summary = await agent.end_call(call_id, reason="goodbye")
         assert summary.summary
@@ -176,6 +191,15 @@ async def test_cancel_within_24h_requests_and_executes_approval(tmp_path) -> Non
         appointment = agent._services.appointments.get("A0001")
         assert appointment is not None
         assert appointment.status == "cancelled"
+        resumed = agent._services.calls_repo.list_turns(handle.call_id)[-1]
+        steps = [item.get("step") for item in resumed.decisions]
+        assert "approval" in steps
+        assert any(
+            item.get("step") == "tool"
+            and item.get("tool") == "cancel_appointment"
+            and item.get("executed") is True
+            for item in resumed.decisions
+        )
     finally:
         await agent.aclose()
 

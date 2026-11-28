@@ -24,6 +24,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command
 
+from clinic_voice_agent.application.decisions import build_turn_decisions
 from clinic_voice_agent.application.graph.builder import build_graph
 from clinic_voice_agent.application.graph.context import (
     CallRuntime,
@@ -935,6 +936,7 @@ class ClinicVoiceAgent:
                 role="agent",
                 source="text",
                 text=replies,
+                decisions=build_turn_decisions(values, caller_text=turn.text),
             )
             context.next_turn += 1
 
@@ -977,6 +979,8 @@ class ClinicVoiceAgent:
                     "status": identity.status.value,
                     "patient_id": identity.patient_id,
                     "acting_for": identity.acting_for,
+                    "failed_attempts": identity.failed_attempts,
+                    "attempts_left": max(0, 3 - identity.failed_attempts),
                 },
             )
         collector.emit(
@@ -1106,6 +1110,7 @@ class ClinicVoiceAgent:
                 role="agent",
                 source="text",
                 text=text,
+                decisions=build_turn_decisions(values, caller_text=""),
             )
             context.next_turn += 1
             context.followups.put_nowait(AgentChunk(sentence=text, exempt=True, final=True))

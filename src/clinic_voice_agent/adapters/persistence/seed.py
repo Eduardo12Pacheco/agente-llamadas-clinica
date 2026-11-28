@@ -13,7 +13,7 @@ import secrets
 import sys
 import unicodedata
 import uuid
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from importlib.resources import files
@@ -376,6 +376,11 @@ DEMO_CALL_SPECS: tuple[dict[str, Any], ...] = (
         "owner": "bot",
         "end_reason": "hangup",
         "summary": "El paciente consultó precios y reservó una limpieza para el 9 de diciembre.",
+        "intent": "book",
+        "tools": [
+            {"tool": "find_available_slots"},
+            {"tool": "book_appointment"},
+        ],
         "caller": "Hola, quisiera saber cuánto cuesta una limpieza y agendar una cita.",
         "agent": (
             "La limpieza dental cuesta cuarenta dólares. Le ofrezco el miércoles nueve de "
@@ -390,6 +395,10 @@ DEMO_CALL_SPECS: tuple[dict[str, Any], ...] = (
         "owner": "human",
         "end_reason": "handoff",
         "summary": "La paciente pidió reprogramar su cita y la consulta se derivó a recepción.",
+        "intent": "reschedule",
+        "tools": [
+            {"tool": "reschedule_appointment", "status": "needs_approval", "executed": False}
+        ],
         "caller": "Necesito cambiar la hora de mi cita del dos de diciembre.",
         "agent": "Le comunico con recepción, un momento por favor.",
     },
@@ -401,6 +410,8 @@ DEMO_CALL_SPECS: tuple[dict[str, Any], ...] = (
         "owner": "bot",
         "end_reason": "hangup",
         "summary": "Consulta sobre la política de cancelación; sin cambios en la agenda.",
+        "intent": "info",
+        "tools": [{"tool": "search_knowledge"}],
         "caller": "¿Hasta cuándo puedo cancelar sin costo?",
         "agent": (
             "Puede cancelar o reprogramar sin costo hasta veinticuatro horas antes de su cita."
@@ -414,6 +425,8 @@ DEMO_CALL_SPECS: tuple[dict[str, Any], ...] = (
         "owner": "bot",
         "end_reason": "hangup",
         "summary": "El llamante consultó horarios y sedes; no se verificó identidad.",
+        "intent": "hours",
+        "tools": [{"tool": "get_my_appointments", "status": "needs_identity", "executed": False}],
         "caller": "¿Hasta qué hora atienden el sábado?",
         "agent": "Los sábados atendemos de ocho de la mañana a una de la tarde en ambas sedes.",
     },
@@ -425,6 +438,8 @@ DEMO_CALL_SPECS: tuple[dict[str, Any], ...] = (
         "owner": "bot",
         "end_reason": "goodbye",
         "summary": "El paciente revisó sus tres próximas citas y confirmó la asistencia.",
+        "intent": "appointments",
+        "tools": [{"tool": "get_my_appointments"}],
         "caller": "Quiero revisar mis próximas citas.",
         "agent": (
             "Tiene tres citas programadas: una limpieza, una extracción y un tratamiento "
@@ -439,6 +454,8 @@ DEMO_CALL_SPECS: tuple[dict[str, Any], ...] = (
         "owner": "bot",
         "end_reason": "hangup",
         "summary": "La paciente consultó por un control de ortodoncia y su cobertura de seguro.",
+        "intent": "insurance",
+        "tools": [{"tool": "search_knowledge"}],
         "caller": "¿Mi seguro cubre el control de ortodoncia?",
         "agent": (
             "Trabajamos con Seguros Andinos Demo mediante reembolso; entregamos la factura "
@@ -455,6 +472,28 @@ CALL_LATENCY = {
     "tts_first_chunk_ms": 190,
     "first_audio_ms": 1_180,
 }
+
+
+def _demo_decisions(spec: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Build the deterministic decision chain shown by the operator console (T28)."""
+    verified = spec.get("patient_id") is not None
+    chain: list[dict[str, Any]] = [
+        {"step": "guard", "status": "ok", "kinds": []},
+        {"step": "intent", "value": str(spec.get("intent", "info"))},
+        {"step": "identity", "status": "verified" if verified else "required"},
+    ]
+    for raw in spec.get("tools", ()) or ():
+        item = dict(raw)
+        chain.append(
+            {
+                "step": "tool",
+                "tool": str(item.get("tool", "")),
+                "status": str(item.get("status", "allow")),
+                "executed": bool(item.get("executed", True)),
+            }
+        )
+    chain.append({"step": "output", "status": "ok"})
+    return chain
 
 
 def _build_calls(patients: Sequence[Patient]) -> tuple[list[Call], list[CallTurn]]:
@@ -519,6 +558,7 @@ def _build_calls(patients: Sequence[Patient]) -> tuple[list[Call], list[CallTurn
                     llm_first_token_ms=CALL_LATENCY["llm_first_token_ms"],
                     llm_total_ms=CALL_LATENCY["llm_total_ms"],
                     tts_first_chunk_ms=CALL_LATENCY["tts_first_chunk_ms"],
+                    decisions=_demo_decisions(spec),
                 ),
             ]
         )

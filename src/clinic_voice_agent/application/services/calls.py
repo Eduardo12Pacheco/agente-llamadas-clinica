@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import datetime
+from typing import Any
 
 from clinic_voice_agent.application.ports import AuditLogPort, CallRepository
 from clinic_voice_agent.domain.clock import Clock
@@ -91,6 +92,7 @@ class CallService:
         first_audio_ms: int | None = None,
         interrupted: bool = False,
         confidence: float | None = None,
+        decisions: Sequence[Mapping[str, Any]] | None = None,
     ) -> CallTurnRecord:
         """Append a turn; the raw text stays in the business DB, the view is redacted."""
         turn = CallTurnRecord(
@@ -110,6 +112,7 @@ class CallService:
             first_audio_ms=first_audio_ms,
             interrupted=interrupted,
             confidence=confidence,
+            decisions=tuple(dict(item) for item in (decisions or ())),
         )
         return self._calls.append_turn(turn)
 
