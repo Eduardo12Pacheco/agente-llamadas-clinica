@@ -73,7 +73,22 @@ const EVENT_LABELS: Record<string, MessageKey> = {
   "handoff.created": "audit.events.handoff_created",
   "call.started": "audit.events.call_started",
   "call.ended": "audit.events.call_ended",
+  "patient.registered": "audit.events.patient_registered",
+  "policy.allowed": "audit.events.policy_allowed",
+  "policy.needs_identity": "audit.events.policy_needs_identity",
+  "policy.needs_confirmation": "audit.events.policy_needs_confirmation",
+  "policy.needs_approval": "audit.events.policy_needs_approval",
+  "policy.invalid_args": "audit.events.policy_invalid_args",
+  "policy.untrusted_arg": "audit.events.policy_untrusted_arg",
+  "policy.unknown_arg": "audit.events.policy_unknown_arg",
+  "policy.locked": "audit.events.policy_locked",
+  "policy.rate_limited": "audit.events.policy_rate_limited",
+  "tool.failed": "audit.events.tool_failed",
   "privacy.erased": "audit.events.privacy_erased",
+  "privacy.recording_erased": "audit.events.privacy_recording_erased",
+  "privacy.recording_purged": "audit.events.privacy_recording_purged",
+  "recording.accessed": "audit.events.recording_accessed",
+  "sip.transfer": "audit.events.sip_transfer",
   "data.seeded": "audit.events.data_seeded",
   "settings.changed": "audit.events.settings_changed",
   "user.login": "audit.events.user_login",
@@ -152,6 +167,17 @@ const NODE_LABELS: Record<string, MessageKey> = {
   flow_stub: "traces.nodes.flow_stub",
 };
 
+const ACTOR_LABELS: Record<string, MessageKey> = {
+  system: "audit.actors.system",
+  "policy-gate": "audit.actors.policy_gate",
+  "tool-executor": "audit.actors.tool_executor",
+  confirmation: "audit.actors.confirmation",
+  "clinic-voice": "audit.actors.clinic_voice",
+  recepcion: "audit.actors.recepcion",
+  clinician: "audit.actors.clinician",
+  admin: "audit.actors.admin",
+};
+
 const RISK_LABELS: Record<string, MessageKey> = {
   low: "badges.riskLow",
   medium: "badges.riskMedium",
@@ -199,6 +225,11 @@ export function eventLabel(event: string): string {
 export function tagLabel(tag: string): string {
   const key = TAG_LABELS[tag];
   return key ? t(key) : tag;
+}
+
+export function actorLabel(actor: string): string {
+  const key = ACTOR_LABELS[actor];
+  return key ? t(key) : actor;
 }
 
 export function ruleLabel(rule: string): string {

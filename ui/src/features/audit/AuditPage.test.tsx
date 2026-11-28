@@ -56,7 +56,7 @@ describe("AuditPage", () => {
     expect(screen.getAllByText("identity.verified").length).toBeGreaterThan(0);
     expect(screen.getByText("123e4567")).toBeInTheDocument();
     expect(screen.getByTitle("123e4567-e89b-12d3-a456-426614174000")).toBeInTheDocument();
-    expect(screen.getByText("clinician")).toBeInTheDocument();
+    expect(screen.getByText("Clínico")).toBeInTheDocument();
   });
 
   it("shows the danger state when the chain is broken", async () => {

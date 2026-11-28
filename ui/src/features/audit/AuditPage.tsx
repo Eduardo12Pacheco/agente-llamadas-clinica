@@ -11,7 +11,7 @@ import { t } from "../../i18n/t";
 import { api, type AuditRow } from "../../lib/api";
 import { shortId } from "../../lib/format";
 import { useListNavigation } from "../../lib/keys";
-import { eventLabel } from "../../lib/labels";
+import { actorLabel, eventLabel } from "../../lib/labels";
 import { queryKeys } from "../../lib/query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -24,8 +24,18 @@ const EVENTS = [
   "identity.locked",
   "policy.tool_blocked",
   "policy.blocked_output",
+  "policy.allowed",
+  "policy.needs_identity",
+  "policy.needs_confirmation",
+  "policy.needs_approval",
+  "policy.invalid_args",
+  "policy.untrusted_arg",
+  "policy.unknown_arg",
+  "policy.locked",
+  "policy.rate_limited",
   "guardrail.triggered",
   "tool.executed",
+  "tool.failed",
   "booking.created",
   "booking.rescheduled",
   "booking.cancelled",
@@ -35,7 +45,12 @@ const EVENTS = [
   "handoff.created",
   "call.started",
   "call.ended",
+  "patient.registered",
   "privacy.erased",
+  "privacy.recording_erased",
+  "privacy.recording_purged",
+  "recording.accessed",
+  "sip.transfer",
   "data.seeded",
   "settings.changed",
   "user.login",
@@ -213,7 +228,9 @@ export function AuditPage() {
                     className="h-11 cursor-pointer border-b border-border last:border-b-0 hover:bg-surface-2 aria-selected:bg-accent-soft"
                   >
                     <td className="px-4 type-caption tabular text-subtle">{new Date(row.ts).toLocaleString("es-EC")}</td>
-                    <td className="px-4 type-small">{row.actor}</td>
+                    <td className="px-4 type-small" title={row.actor}>
+                      {actorLabel(row.actor)}
+                    </td>
                     <td className="px-4 type-small">
                       <span className="block">{eventLabel(row.event)}</span>
                       <span className="mono type-caption text-subtle">{row.event}</span>
@@ -246,7 +263,10 @@ export function AuditPage() {
             <dt className="text-muted">{t("audit.time")}</dt>
             <dd className="tabular">{new Date(selectedRow.ts).toLocaleString("es-EC")}</dd>
             <dt className="text-muted">{t("audit.actor")}</dt>
-            <dd>{selectedRow.actor}</dd>
+            <dd>
+              {actorLabel(selectedRow.actor)}{" "}
+              <span className="mono type-caption text-subtle">{selectedRow.actor}</span>
+            </dd>
             <dt className="text-muted">{t("audit.event")}</dt>
             <dd>
               <span className="block">{eventLabel(selectedRow.event)}</span>

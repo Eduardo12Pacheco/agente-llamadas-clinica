@@ -103,7 +103,7 @@ export function CallList({
         </div>
         <div
           data-testid="call-filters"
-          className="flex gap-1 overflow-x-auto pb-0.5"
+          className="grid grid-cols-3 gap-1"
           role="group"
           aria-label={t("calls.filterAll")}
         >
@@ -115,8 +115,8 @@ export function CallList({
               onClick={() => onFilter(entry.value)}
               className={
                 filter === entry.value
-                  ? "shrink-0 whitespace-nowrap rounded-pill bg-accent-soft px-2 py-0.5 type-caption text-accent"
-                  : "shrink-0 whitespace-nowrap rounded-pill px-2 py-0.5 type-caption text-muted hover:bg-surface-2"
+                  ? "rounded-pill bg-accent-soft px-2 py-0.5 text-center type-caption text-accent"
+                  : "rounded-pill px-2 py-0.5 text-center type-caption text-muted hover:bg-surface-2"
               }
             >
               {entry.label}

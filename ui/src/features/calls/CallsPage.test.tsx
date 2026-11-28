@@ -107,7 +107,7 @@ describe("CallsPage", () => {
     const search = await screen.findByRole("searchbox", { name: "Buscar llamadas" });
     expect(search).toHaveAttribute("placeholder", "Nombre, texto o ID");
     expect(screen.queryByText("Buscar por nombre, texto o ID")).not.toBeInTheDocument();
-    expect(screen.getByTestId("call-filters")).toHaveClass("overflow-x-auto");
+    expect(screen.getByTestId("call-filters")).toHaveClass("grid-cols-3");
   });
 
   it("updates the list when an SSE event arrives", async () => {
