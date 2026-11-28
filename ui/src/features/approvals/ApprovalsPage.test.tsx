@@ -56,6 +56,19 @@ describe("ApprovalsPage", () => {
     expect(calls.length).toBeGreaterThanOrEqual(2);
   });
 
+  it("uses the human action as the title and the agent utterance in a quote", async () => {
+    const user = userEvent.setup();
+    mockFetch(routes(() => jsonResponse([approval()])));
+    renderWithProviders(<ApprovalsPage />, { route: "/aprobaciones" });
+    expect(
+      await screen.findByText("Cancelar cita del 2 dic 08:00 — Limpieza dental — Dra. Valeria Mendoza"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Cancelación con menos de 24 horas")).toBeInTheDocument();
+    const quote = screen.getByText("Lo que dijo el agente");
+    await user.click(quote);
+    expect(screen.getByText(/Voy a cancelar su cita de limpieza dental/)).toBeVisible();
+  });
+
   it("shows the approval details, rule and patient", async () => {
     mockFetch(routes(() => jsonResponse([approval()])));
     renderWithProviders(<ApprovalsPage />, { route: "/aprobaciones" });

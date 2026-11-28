@@ -33,7 +33,13 @@ export function TraceTimeline({ spans }: { spans: TraceSpan[] }) {
           </div>
           {span.detail !== undefined ? (
             <details className="mt-1">
-              <summary className="cursor-pointer type-caption text-subtle">{t("actions.json")}</summary>
+              <summary
+                data-testid="span-json-toggle"
+                aria-label={t("actions.jsonFor", { name: span.name })}
+                className="cursor-pointer type-caption text-subtle"
+              >
+                {t("actions.json")}
+              </summary>
               <pre className="mono mt-1 max-h-48 overflow-auto rounded-sm border border-border bg-surface-2 p-2">
                 {JSON.stringify(span.detail, null, 2)}
               </pre>

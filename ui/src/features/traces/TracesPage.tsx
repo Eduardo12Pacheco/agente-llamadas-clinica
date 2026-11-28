@@ -2,21 +2,26 @@ import { Activity } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Card } from "../../components/Card";
+import { IdValue } from "../../components/IdValue";
 import { EmptyState, ErrorBanner, Skeleton } from "../../components/States";
 import { TraceTimeline, type TraceSpan } from "../../components/TraceTimeline";
 import { t } from "../../i18n/t";
-import { api, type Trace } from "../../lib/api";
-import { formatDateTime, formatMs } from "../../lib/format";
+import { api, type TraceSpan as ApiTraceSpan } from "../../lib/api";
+import { formatDateTime, formatMs, shortId } from "../../lib/format";
 import { useListNavigation } from "../../lib/keys";
+import { traceNodeLabel } from "../../lib/labels";
 import { useQuery } from "@tanstack/react-query";
 
 const VOICE_ORDER = ["endpoint", "stt", "llm", "tts"];
+const STAGE_COLORS: Record<string, string> = {
+  endpoint: "bg-subtle",
+  stt: "bg-info",
+  llm: "bg-accent",
+  tts: "bg-warning",
+};
 
-function spanName(name: string): string {
-  return name
-    .replace(/^node_/, "")
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+function isVoiceSpan(span: ApiTraceSpan): boolean {
+  return VOICE_ORDER.includes(span.name.toLowerCase());
 }
 
 export function orderedSpans(spans: TraceSpan[]): TraceSpan[] {
@@ -27,15 +32,57 @@ export function orderedSpans(spans: TraceSpan[]): TraceSpan[] {
   return [...voice, ...rest];
 }
 
-function toTimeline(trace: Trace): TraceSpan[] {
-  return orderedSpans(
-    trace.spans.map((span) => ({
-      name: spanName(span.name),
-      duration_ms: span.duration_ms ?? Math.max(0, (span.end_ms ?? 0) - (span.start_ms ?? 0)),
-      status: span.status ?? (span.ok === false ? "error" : "ok"),
-      detail: span.data ?? span.detail,
-    })),
+function toTimeline(spans: readonly ApiTraceSpan[]): TraceSpan[] {
+  return spans.map((span) => ({
+    name: traceNodeLabel(span.name),
+    duration_ms: span.duration_ms ?? Math.max(0, (span.end_ms ?? 0) - (span.start_ms ?? 0)),
+    status: span.status ?? (span.ok === false ? "error" : "ok"),
+    detail: span.data ?? span.detail,
+  }));
+}
+
+function VoiceWaterfall({ spans }: { spans: TraceSpan[] }) {
+  const stages = spans
+    .map((span) => ({ ...span, key: span.name.toLowerCase() }))
+    .filter((span) => span.key in STAGE_COLORS && span.duration_ms > 0);
+  const total = stages.reduce((sum, stage) => sum + stage.duration_ms, 0);
+  if (total <= 0) return null;
+  return (
+    <div data-testid="voice-waterfall" className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-2 type-caption">
+        <span className="font-medium tabular text-text">
+          {t("traces.voiceFirstAudio", { value: formatMs(total) })}
+        </span>
+      </div>
+      <div
+        role="img"
+        aria-label={stages
+          .map((stage) => `${stage.name} ${formatMs(stage.duration_ms)}`)
+          .join(", ")}
+        className="flex h-2 w-full overflow-hidden rounded-pill bg-surface-2"
+      >
+        {stages.map((stage) => (
+          <span
+            key={stage.key}
+            title={`${stage.name} ${formatMs(stage.duration_ms)}`}
+            className={`h-full ${STAGE_COLORS[stage.key]}`}
+            style={{ width: `${(stage.duration_ms / total) * 100}%` }}
+          />
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-1 type-caption xl:grid-cols-4">
+        {stages.map((stage) => (
+          <span key={stage.key} className="tabular text-muted">
+            {`${stage.name} ${formatMs(stage.duration_ms)}`}
+          </span>
+        ))}
+      </div>
+    </div>
   );
+}
+
+function modelLabel(model: string): string {
+  return model.includes("fake") ? t("topbar.modelFake") : model;
 }
 
 export function TracesPage() {
@@ -57,6 +104,9 @@ export function TracesPage() {
   });
 
   const rows = useMemo(() => list.data ?? [], [list.data]);
+  const rawSpans = useMemo(() => detail.data?.spans ?? [], [detail.data]);
+  const voiceTimeline = useMemo(() => toTimeline(rawSpans.filter(isVoiceSpan)), [rawSpans]);
+  const graphTimeline = useMemo(() => toTimeline(rawSpans.filter((span) => !isVoiceSpan(span))), [rawSpans]);
   useEffect(() => {
     if (selected === null && rows.length > 0 && rows[0]) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- select the first run once it loads
@@ -114,12 +164,25 @@ export function TracesPage() {
                     className="flex w-full flex-col gap-1 border-b border-border px-4 py-2 text-left hover:bg-surface-2 aria-[current=true]:bg-accent-soft"
                   >
                     <span className="flex items-center justify-between gap-2 type-small">
-                      <span className="mono truncate" title={row.call_id}>{row.call_id}</span>
-                      <span className="tabular text-muted">{formatMs(row.duration_ms)}</span>
+                      <span className="truncate font-medium">
+                        {row.turn_idx !== null
+                          ? t("traces.callTurn", { turn: row.turn_idx + 1 })
+                          : t("traces.callOnly")}
+                      </span>
+                      <span
+                        data-testid="trace-duration"
+                        className="w-16 shrink-0 whitespace-nowrap text-right type-caption tabular text-muted"
+                      >
+                        {formatMs(row.duration_ms)}
+                      </span>
                     </span>
-                    <span className="type-caption text-muted">
-                      {formatDateTime(row.started_at)} · {row.model}
-                      {row.turn_idx !== null ? ` · ${t("traces.turn")} ${row.turn_idx + 1}` : ""}
+                    <span className="flex min-w-0 items-center gap-2 type-caption text-subtle">
+                      <span className="mono truncate" title={row.call_id}>
+                        {shortId(row.call_id)}
+                      </span>
+                      <span className="truncate">
+                        {formatDateTime(row.started_at)} · {modelLabel(row.model)}
+                      </span>
                     </span>
                   </button>
                 </li>
@@ -134,8 +197,9 @@ export function TracesPage() {
           <div className="min-w-0">
             <h2 className="type-h2 truncate">{t("traces.title")}</h2>
             {detail.data ? (
-              <p className="type-caption text-subtle">
-                {detail.data.call_id} · {formatDateTime(detail.data.started_at)}
+              <p className="flex min-w-0 items-center gap-2 type-caption text-subtle">
+                <IdValue value={detail.data.call_id} />
+                <span>{formatDateTime(detail.data.started_at)}</span>
               </p>
             ) : null}
           </div>
@@ -152,22 +216,24 @@ export function TracesPage() {
             <ErrorBanner message={t("traces.detailError")} onRetry={() => void detail.refetch()} retryLabel={t("states.retry")} />
           ) : detail.data ? (
             <div className="flex flex-col gap-4">
-              <Card title={t("traces.voiceSpans")}>
-                <TraceTimeline spans={toTimeline(detail.data).filter((span) => VOICE_ORDER.includes(span.name.toLowerCase()))} />
-              </Card>
+              {voiceTimeline.length > 0 ? (
+                <Card title={t("traces.voiceSpans")}>
+                  <VoiceWaterfall spans={voiceTimeline} />
+                </Card>
+              ) : null}
               <Card title={t("traces.graphSpans")}>
-                {toTimeline(detail.data).filter((span) => !VOICE_ORDER.includes(span.name.toLowerCase())).length === 0 ? (
+                {graphTimeline.length === 0 ? (
                   <p className="type-small text-muted">{t("traces.noSpans")}</p>
                 ) : (
-                  <TraceTimeline spans={toTimeline(detail.data).filter((span) => !VOICE_ORDER.includes(span.name.toLowerCase()))} />
+                  <TraceTimeline spans={graphTimeline} />
                 )}
               </Card>
               <Card title={t("traces.model")}>
                 <dl className="grid grid-cols-[170px_1fr] gap-x-3 gap-y-2 type-small">
                   <dt className="text-muted">{t("traces.call")}</dt>
-                  <dd className="mono">{detail.data.call_id}</dd>
+                  <dd><IdValue value={detail.data.call_id} /></dd>
                   <dt className="text-muted">{t("traces.model")}</dt>
-                  <dd>{detail.data.model}</dd>
+                  <dd>{modelLabel(detail.data.model)}</dd>
                   <dt className="text-muted">{t("traces.tokens")}</dt>
                   <dd className="tabular">
                     {detail.data.tokens_in} / {detail.data.tokens_out}

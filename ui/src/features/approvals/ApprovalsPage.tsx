@@ -10,6 +10,7 @@ import { useToast } from "../../components/Toast";
 import { t } from "../../i18n/t";
 import { useListNavigation } from "../../lib/keys";
 import { formatCountdown } from "../../lib/format";
+import { ruleLabel } from "../../lib/labels";
 import { useEventStream } from "../../lib/sse";
 import { useNow } from "../../lib/ticker";
 import { useApprovalDecision, useApprovals } from "./useApprovals";
@@ -112,7 +113,7 @@ export function ApprovalsPage() {
                     title={
                       <span className="flex items-center gap-2">
                         <RiskBadge risk={row.risk} />
-                        <span>{row.human_text}</span>
+                        <span>{row.action_text || row.human_text}</span>
                       </span>
                     }
                     action={
@@ -150,7 +151,18 @@ export function ApprovalsPage() {
                       </span>
                       <span>
                         <span className="text-muted">{t("approvals.rule")}: </span>
-                        {row.rule_id || t("approvals.noRule")}
+                        {row.rule_id ? (
+                          ruleLabel(row.rule_id) !== row.rule_id ? (
+                            <>
+                              {ruleLabel(row.rule_id)}{" "}
+                              <span className="mono type-caption text-subtle">{row.rule_id}</span>
+                            </>
+                          ) : (
+                            <span className="mono">{row.rule_id}</span>
+                          )
+                        ) : (
+                          t("approvals.noRule")
+                        )}
                       </span>
                       <Badge tone={row.call_active ? "warning" : "neutral"}>
                         {row.call_active ? t("approvals.callActive") : t("approvals.callFinished")}
@@ -164,6 +176,14 @@ export function ApprovalsPage() {
                           : t("approvals.expires", { time: countdown.text ?? "—" })}
                       </span>
                     </div>
+                    <details className="mt-3 rounded-sm border border-border bg-surface-2">
+                      <summary className="cursor-pointer px-3 py-2 type-caption text-muted">
+                        {t("approvals.agentUtterance")}
+                      </summary>
+                      <blockquote className="border-t border-border px-3 py-2 type-small text-text">
+                        {row.human_text}
+                      </blockquote>
+                    </details>
                   </Card>
                 </li>
               );
@@ -183,7 +203,9 @@ export function ApprovalsPage() {
           if (!open) setRejecting(null);
         }}
         title={t("approvals.rejectTitle")}
-        description={rejectingRow?.human_text ?? t("approvals.rejectDescription")}
+        description={
+          rejectingRow?.action_text || rejectingRow?.human_text || t("approvals.rejectDescription")
+        }
         closeLabel={t("actions.close")}
         actions={
           <>
