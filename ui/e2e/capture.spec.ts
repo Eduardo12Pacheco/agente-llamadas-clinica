@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { formatDuration } from "../src/lib/format";
 import {
   SCREENSHOT_DIR,
   startScenario,
@@ -74,13 +75,40 @@ test("@capture captures every operator screen in light and dark", async ({ page,
   await startScenario(api, "cancelar-menos-24h");
   await waitForPendingApproval(api);
 
+  // The Llamadas capture must show the seeded history (varied states and
+  // realistic durations), not only the call created at capture time (LP-4).
+  const listing = await api.get("/api/v1/calls?limit=100");
+  expect(listing.ok()).toBeTruthy();
+  const calls = (await listing.json()) as Array<{
+    id: string;
+    started_at: string;
+    duration_ms: number | null;
+    patient_name: string | null;
+  }>;
+  const seeded = calls.find(
+    (call) =>
+      typeof call.duration_ms === "number" &&
+      call.duration_ms >= 60_000 &&
+      call.patient_name === null &&
+      call.started_at.startsWith("2026-11-"),
+  );
+  expect(seeded).toBeTruthy();
+  const historyCall = seeded?.id as string;
+  const historyDuration = formatDuration(seeded?.duration_ms ?? null);
+
   for (const theme of ["light", "dark"] as const) {
     await page.addInitScript((value) => {
       window.localStorage.setItem("clinic-theme", value);
     }, theme);
 
-    await page.goto(`/llamadas/${bookingCall}`);
+    await page.goto(`/llamadas/${historyCall}`);
+    await page.getByRole("tab", { name: "Historial" }).click();
     await assertScreen(page, "Llamadas");
+    await expect(page.getByText(historyDuration).first()).toBeVisible();
+    await expect(page.getByText(historyDuration)).toHaveCount(2);
+    await expect(page.getByText(/coincide con un paciente/).first()).toBeVisible();
+    await expect(page.getByText("Herramientas bloqueadas hasta verificar")).toBeVisible();
+    await expect(page.getByText("Se intentó")).toBeVisible();
     await expect(page.getByText(/1\.er audio [\d.,]+ (ms|s)/).first()).toBeVisible();
     await shoot(page, "llamadas", theme);
 
