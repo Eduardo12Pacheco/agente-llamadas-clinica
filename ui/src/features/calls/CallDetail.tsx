@@ -1,6 +1,6 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { ArrowLeft, Download, MoreHorizontal, PanelRight, PhoneOff, ScrollText, UserCheck } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Avatar } from "../../components/Avatar";
 import { Badge, StatusBadge } from "../../components/Badge";
@@ -9,8 +9,9 @@ import { Card } from "../../components/Card";
 import { LiveDot } from "../../components/LiveDot";
 import { EmptyState, ErrorBanner, Skeleton } from "../../components/States";
 import { t } from "../../i18n/t";
-import type { CallDetail as CallDetailData } from "../../lib/api";
-import { formatDuration, formatElapsed, formatTime } from "../../lib/format";
+import { api, type CallDetail as CallDetailData, type CallTurn } from "../../lib/api";
+import { formatElapsed, formatTime } from "../../lib/format";
+import { CallStrip } from "./CallStrip";
 import { Transcript } from "./Transcript";
 import { useCallActions } from "./useCalls";
 import { useNow } from "./CallList";
@@ -44,6 +45,9 @@ export function CallDetail({
   const now = useNow(call?.status === "active");
   const { takeover, returnToAgent, hangup } = useCallActions(callId);
   const [summaryOpen, setSummaryOpen] = useState(true);
+  const recordingRef = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [segmentEnd, setSegmentEnd] = useState<number | null>(null);
 
   if (!callId) {
     return (
@@ -66,6 +70,39 @@ export function CallDetail({
       </div>
     );
   }
+
+  const stopAtSegmentEnd = () => {
+    const audio = recordingRef.current;
+    if (!audio) return;
+    if (segmentEnd !== null && audio.currentTime >= segmentEnd) {
+      audio.pause();
+      setSegmentEnd(null);
+      setPlaying(false);
+    }
+  };
+
+  const playSegment = (turn: CallTurn) => {
+    const audio = recordingRef.current;
+    if (!audio || turn.started_ms === null) return;
+    audio.currentTime = turn.started_ms / 1000;
+    setSegmentEnd(turn.ended_ms === null ? null : turn.ended_ms / 1000);
+    setPlaying(true);
+    void audio.play().catch(() => setPlaying(false));
+  };
+
+  const toggleRecording = () => {
+    const audio = recordingRef.current;
+    if (!audio) return;
+    if (playing) {
+      audio.pause();
+      setSegmentEnd(null);
+      setPlaying(false);
+      return;
+    }
+    setSegmentEnd(null);
+    setPlaying(true);
+    void audio.play().catch(() => setPlaying(false));
+  };
 
   const download = () => {
     const text = call.turns.map((turn) => `${turn.role}: ${turn.text}`).join("\n");
@@ -97,10 +134,7 @@ export function CallDetail({
             {call.verified ? <Badge tone="success">{t("calls.verified")}</Badge> : <Badge tone="warning">{t("calls.unverified")}</Badge>}
             <StatusBadge status={call.status} />
           </div>
-          <p className="type-caption tabular text-subtle">
-            {call.status === "active" ? formatElapsed(call.started_at, now) : formatDuration(call.duration_ms)} ·{" "}
-            {formatTime(call.started_at)}
-          </p>
+          <p className="type-caption tabular text-subtle">{formatTime(call.started_at)}</p>
         </div>
         <div className="ml-auto flex items-center gap-2">
           <Button
@@ -164,6 +198,23 @@ export function CallDetail({
         </div>
       </header>
 
+      <CallStrip
+        call={call}
+        now={now}
+        onPlayRecording={call.recording_available ? toggleRecording : undefined}
+        playing={playing}
+      />
+      {call.recording_available ? (
+        <audio
+          ref={recordingRef}
+          src={api.recordingUrl(call.id)}
+          data-testid="call-recording"
+          className="hidden"
+          onTimeUpdate={stopAtSegmentEnd}
+          onEnded={() => setPlaying(false)}
+        />
+      ) : null}
+
       {call.status !== "active" && call.summary ? (
         <div className="p-4 pb-0">
           <Card
@@ -180,7 +231,12 @@ export function CallDetail({
       ) : null}
 
       <div className="scroll-pane min-h-0 flex-1">
-        <Transcript turns={call.turns} />
+        <Transcript
+          turns={call.turns}
+          startedAt={call.started_at}
+          recordingAvailable={call.recording_available}
+          onPlayTurn={playSegment}
+        />
       </div>
 
       {call.status === "active" ? (

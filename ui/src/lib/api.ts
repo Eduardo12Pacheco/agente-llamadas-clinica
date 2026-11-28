@@ -59,6 +59,16 @@ export interface CallSummary {
   latency_p50_ms: number | null;
 }
 
+export interface DecisionStep {
+  step: string;
+  status?: string;
+  kinds?: string[];
+  value?: string;
+  tool?: string;
+  executed?: boolean;
+  [key: string]: unknown;
+}
+
 export interface CallTurn {
   idx: number;
   role: "caller" | "agent" | "system" | "human";
@@ -66,12 +76,29 @@ export interface CallTurn {
   text: string;
   interrupted: boolean;
   confidence: number | null;
+  started_ms: number | null;
+  ended_ms: number | null;
   endpoint_ms: number | null;
   stt_ms: number | null;
   llm_first_token_ms: number | null;
   llm_total_ms: number | null;
   tts_first_chunk_ms: number | null;
   first_audio_ms: number | null;
+  decisions: DecisionStep[];
+}
+
+export interface BlockedTool {
+  tool: string;
+  reason: string;
+}
+
+export interface CallIdentity {
+  status: string;
+  attempts_left: number;
+  cedula_requested: boolean;
+  cedula_collected: boolean;
+  cedula_match: boolean | null;
+  blocked_tools: BlockedTool[];
 }
 
 export interface Ticket {
@@ -97,6 +124,9 @@ export interface CallDetail {
   risk_score: number;
   summary: string | null;
   duration_ms: number | null;
+  state: string;
+  recording_available: boolean;
+  identity: CallIdentity;
   turns: CallTurn[];
   ticket: Ticket | null;
   events: Array<{ id: number; ts: string; type: string }>;
