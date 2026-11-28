@@ -2,8 +2,8 @@ import clsx from "clsx";
 import {
   Activity,
   CalendarDays,
-  ChevronLeft,
-  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   FlaskConical,
   Mic,
   PhoneCall,
@@ -14,6 +14,7 @@ import {
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { Button } from "../components/Button";
+import { Tooltip } from "../components/Tooltip";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { t, type MessageKey } from "../i18n/t";
@@ -70,41 +71,47 @@ export function NavRail() {
 
   const item = (entry: NavItem) => {
     const Icon = entry.icon;
+    const label = t(entry.labelKey);
     return (
-      <NavLink
-        key={entry.to}
-        to={entry.to}
-        className={({ isActive }) =>
-          clsx(
-            "relative flex h-10 items-center gap-3 rounded-sm px-3 type-small",
-            "hover:bg-surface-2",
-            isActive ? "bg-accent-soft text-accent" : "text-muted",
-          )
-        }
-        title={expanded ? undefined : t(entry.labelKey)}
-      >
-        {({ isActive }) => (
-          <>
-            {isActive ? (
-              <span className="absolute inset-y-2 left-0 w-[3px] rounded-pill bg-accent" aria-hidden="true" />
-            ) : null}
-            <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
-              <Icon className="h-5 w-5" aria-hidden="true" />
-              {entry.to === "/aprobaciones" && pendingApprovals > 0 ? (
+      <Tooltip key={entry.to} content={label} side="right">
+        <NavLink
+          to={entry.to}
+          className="relative flex h-11 w-full items-center hover:bg-surface-2"
+        >
+          {({ isActive }) => (
+            <>
+              {isActive ? (
                 <span
-                  data-testid="nav-approval-badge"
-                  aria-label={t("approvals.pendingBadge", { count: pendingApprovals })}
-                  className="absolute -right-2 -top-2 inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-warning-soft px-1 type-caption text-warning-fg"
-                >
-                  {pendingApprovals}
-                </span>
+                  data-testid="nav-active-bar"
+                  className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-pill bg-accent"
+                  aria-hidden="true"
+                />
               ) : null}
-            </span>
-            {expanded ? <span className="truncate">{t(entry.labelKey)}</span> : null}
-            {!expanded ? <span className="sr-only">{t(entry.labelKey)}</span> : null}
-          </>
-        )}
-      </NavLink>
+              <span
+                data-testid="nav-icon-area"
+                className={clsx(
+                  "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px]",
+                  expanded ? "ml-3" : "mx-auto",
+                  isActive ? "bg-accent-soft text-accent" : "text-muted",
+                )}
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                {entry.to === "/aprobaciones" && pendingApprovals > 0 ? (
+                  <span
+                    data-testid="nav-approval-badge"
+                    aria-label={t("approvals.pendingBadge", { count: pendingApprovals })}
+                    className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-pill bg-warning-soft px-1 type-caption text-warning-fg"
+                  >
+                    {pendingApprovals}
+                  </span>
+                ) : null}
+              </span>
+              {expanded ? <span className="ml-2 truncate type-small">{label}</span> : null}
+              {!expanded ? <span className="sr-only">{label}</span> : null}
+            </>
+          )}
+        </NavLink>
+      </Tooltip>
     );
   };
 
@@ -116,17 +123,23 @@ export function NavRail() {
         expanded ? "w-[220px]" : "w-16",
       )}
     >
-      <div className="flex flex-col gap-1 px-2">{PRIMARY.map(item)}</div>
-      <div className="my-3 h-px bg-border" />
-      <div className="flex flex-col gap-1 px-2">{SECONDARY.map(item)}</div>
-      <div className="mt-auto flex px-2">
+      <div className="flex flex-col">{PRIMARY.map(item)}</div>
+      <div data-testid="nav-divider" className="mx-3 my-3 h-px bg-border" />
+      <div className="flex flex-col">{SECONDARY.map(item)}</div>
+      <div className="mt-auto flex justify-center px-2">
         <Button
           size="sm"
           variant="ghost"
           iconOnly
           aria-label={expanded ? t("nav.collapse") : t("nav.expand")}
           tooltip={expanded ? t("nav.collapse") : t("nav.expand")}
-          icon={expanded ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          icon={
+            expanded ? (
+              <ChevronsLeft className="h-[18px] w-[18px]" />
+            ) : (
+              <ChevronsRight className="h-[18px] w-[18px]" />
+            )
+          }
           onClick={toggle}
         />
       </div>

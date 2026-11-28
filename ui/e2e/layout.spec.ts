@@ -13,6 +13,30 @@ const ROUTES = [
   "/ajustes",
 ] as const;
 
+test("the §10 top bar keeps its three regions apart at 1280x800", async ({ page }) => {
+  await page.goto("/llamadas");
+  await expect(page.getByRole("banner")).toBeVisible();
+  const boxes = await page.evaluate(() => {
+    const header = document.querySelector("header");
+    if (!header) return null;
+    const left = header.firstElementChild as HTMLElement | null;
+    const center = header.querySelector<HTMLElement>('button[aria-label="Abrir la paleta de comandos"]');
+    const right = header.lastElementChild as HTMLElement | null;
+    if (!left || !center || !right) return null;
+    return {
+      leftRight: left.getBoundingClientRect().right,
+      centerLeft: center.getBoundingClientRect().left,
+      centerRight: center.getBoundingClientRect().right,
+      rightLeft: right.getBoundingClientRect().left,
+      centerWidth: center.getBoundingClientRect().width,
+    };
+  });
+  expect(boxes).not.toBeNull();
+  expect(boxes!.centerLeft).toBeGreaterThanOrEqual(boxes!.leftRight);
+  expect(boxes!.centerRight).toBeLessThanOrEqual(boxes!.rightLeft);
+  expect(boxes!.centerWidth).toBeLessThanOrEqual(420);
+});
+
 test("DESIGN layout rules hold on every route at 1280x800", async ({ page }) => {
   test.setTimeout(180_000);
   const failures: string[] = [];

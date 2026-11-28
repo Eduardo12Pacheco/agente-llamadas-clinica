@@ -7,11 +7,11 @@ import { TopBar } from "./TopBar";
 export function Shell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   return (
-    <div className="flex h-full min-h-0 bg-bg">
-      <NavRail />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar onOpenPalette={() => setPaletteOpen(true)} />
-        <main className="flex min-h-0 flex-1 flex-col">
+    <div data-testid="shell-root" className="flex h-full min-h-0 flex-col bg-bg">
+      <TopBar onOpenPalette={() => setPaletteOpen(true)} />
+      <div data-testid="shell-body" className="flex min-h-0 flex-1">
+        <NavRail />
+        <main className="flex min-w-0 flex-1 flex-col">
           <Outlet />
         </main>
       </div>
