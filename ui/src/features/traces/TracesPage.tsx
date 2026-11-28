@@ -42,6 +42,7 @@ export function TracesPage() {
   const [searchParams] = useSearchParams();
   const callParam = searchParams.get("call");
   const turnParam = searchParams.get("turn");
+  const traceParam = searchParams.get("trace");
   const [selected, setSelected] = useState<number | null>(null);
   const list = useQuery({ queryKey: ["traces", "list"], queryFn: () => api.traces({ limit: 100 }) });
   const callTraces = useQuery({
@@ -66,12 +67,16 @@ export function TracesPage() {
     const fromCall = callTraces.data ?? [];
     if (!callParam || fromCall.length === 0) return;
     const match =
-      turnParam !== null ? fromCall.find((trace) => String(trace.turn_idx) === turnParam) : undefined;
+      traceParam !== null
+        ? fromCall.find((trace) => String(trace.id) === traceParam)
+        : turnParam !== null
+          ? fromCall.find((trace) => String(trace.turn_idx) === turnParam)
+          : undefined;
     const target = match ?? fromCall[0];
     if (!target) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- deep link from a decision chip
     setSelected(target.id);
-  }, [callParam, turnParam, callTraces.data]);
+  }, [callParam, traceParam, turnParam, callTraces.data]);
 
   useListNavigation({
     ids: rows.map((row) => String(row.id)),
@@ -110,9 +115,9 @@ export function TracesPage() {
                   >
                     <span className="flex items-center justify-between gap-2 type-small">
                       <span className="mono truncate" title={row.call_id}>{row.call_id}</span>
-                      <span className="tabular text-subtle">{formatMs(row.duration_ms)}</span>
+                      <span className="tabular text-muted">{formatMs(row.duration_ms)}</span>
                     </span>
-                    <span className="type-caption text-subtle">
+                    <span className="type-caption text-muted">
                       {formatDateTime(row.started_at)} · {row.model}
                       {row.turn_idx !== null ? ` · ${t("traces.turn")} ${row.turn_idx + 1}` : ""}
                     </span>

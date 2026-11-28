@@ -76,12 +76,16 @@ test.describe("Llamadas", () => {
     await expect(page.getByText("Guard de salida ✓")).toBeVisible();
     await expect(page.getByText("Identidad requerida · Consultar citas bloqueada")).toBeVisible();
 
-    const traceLink = page.getByRole("link", { name: /Consultar citas · Requiere identidad/ });
-    await expect(traceLink).toHaveAttribute("href", /\/trazas\?call=.+&turn=1/);
-
     await expect(page.getByText("Verificación de identidad")).toBeVisible();
     await expect(page.getByText("Intentos restantes: 3 de 3")).toBeVisible();
     await expect(page.getByText("get_my_appointments · requiere identidad")).toBeVisible();
+
+    const traceLink = page.getByRole("link", { name: /Consultar citas · Requiere identidad/ });
+    await expect(traceLink).toHaveAttribute("href", /\/trazas\?call=.+&trace=\d+/);
+    await traceLink.click();
+    await expect(page).toHaveURL(/\/trazas\?call=.+&trace=\d+/);
+    await expect(page.getByRole("heading", { name: "Trazas" }).first()).toBeVisible();
+    await expect(page.getByText("scripted-fake").first()).toBeVisible();
   });
 
   test("opens a finished call from history with latency chips", async ({

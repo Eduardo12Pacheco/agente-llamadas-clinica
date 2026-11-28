@@ -46,6 +46,8 @@ function detail(overrides: Partial<CallDetail> = {}): CallDetail {
         tts_first_chunk_ms: null,
         first_audio_ms: null,
         decisions: [],
+    trace_id: null,
+    trace_turn: null,
       },
       {
         idx: 1,
@@ -63,6 +65,8 @@ function detail(overrides: Partial<CallDetail> = {}): CallDetail {
         tts_first_chunk_ms: 190,
         first_audio_ms: 1180,
         decisions: [],
+    trace_id: null,
+    trace_turn: null,
       },
     ],
     ticket: null,

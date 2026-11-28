@@ -85,6 +85,8 @@ export interface CallTurn {
   tts_first_chunk_ms: number | null;
   first_audio_ms: number | null;
   decisions: DecisionStep[];
+  trace_id: number | null;
+  trace_turn: number | null;
 }
 
 export interface BlockedTool {

@@ -29,6 +29,8 @@ function turn(decisions: DecisionStep[]): CallTurn {
     tts_first_chunk_ms: null,
     first_audio_ms: null,
     decisions,
+    trace_id: null,
+    trace_turn: null,
   };
 }
 

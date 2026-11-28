@@ -87,6 +87,11 @@ function traceTitle(decision: DecisionStep, step: string): string {
 export function DecisionChips({ callId, turn }: { callId: string; turn: CallTurn }) {
   const decisions = turn.decisions ?? [];
   if (decisions.length === 0) return null;
+  const traceTarget =
+    turn.trace_id !== null && turn.trace_id !== undefined
+      ? `trace=${encodeURIComponent(String(turn.trace_id))}`
+      : `turn=${encodeURIComponent(String(turn.trace_turn ?? turn.idx))}`;
+  const traceHref = `/trazas?call=${encodeURIComponent(callId)}&${traceTarget}`;
   return (
     <ul
       aria-label={t("calls.decisionChain")}
@@ -98,7 +103,7 @@ export function DecisionChips({ callId, turn }: { callId: string; turn: CallTurn
         return (
           <li key={`${decision.step}-${String(decision.tool ?? decision.status ?? index)}`} className="shrink-0">
             <Link
-              to={`/trazas?call=${encodeURIComponent(callId)}&turn=${encodeURIComponent(String(turn.idx))}`}
+              to={traceHref}
               title={traceTitle(decision, item.step)}
               className="rounded-pill focus-visible:outline-none"
             >

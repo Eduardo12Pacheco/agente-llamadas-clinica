@@ -20,6 +20,8 @@ function turn(overrides: Partial<CallTurn> = {}): CallTurn {
     tts_first_chunk_ms: 180,
     first_audio_ms: 980,
     decisions: [],
+    trace_id: null,
+    trace_turn: null,
     ...overrides,
   };
 }
