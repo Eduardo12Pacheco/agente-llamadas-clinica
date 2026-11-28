@@ -103,8 +103,12 @@ test("@capture captures every operator screen in light and dark", async ({ page,
     )) {
       await page.goto(screen.route);
       if (screen.route === "/trazas") {
-        const row = page.getByRole("button", { name: new RegExp(bookingCall) }).first();
-        if (await row.count()) await row.click();
+        const rows = page.locator('[data-pane="trace-list"] button');
+        const total = await rows.count();
+        for (let index = 0; index < total; index += 1) {
+          await rows.nth(index).click();
+          if (await page.getByText("Voz", { exact: true }).count()) break;
+        }
       }
       if (screen.route === "/evaluacion") {
         await expect(page.getByText("Tasa de éxito")).toBeVisible();
@@ -113,6 +117,18 @@ test("@capture captures every operator screen in light and dark", async ({ page,
       }
       if (screen.route === "/auditoria") {
         await expect(page.getByText(/Cadena íntegra/).first()).toBeVisible();
+      }
+      if (screen.route === "/ajustes") {
+        await expect(page.getByText("Proveedor")).toBeVisible();
+        await expect(page.getByText("Políticas").first()).toBeVisible();
+        await expect(page.getByText("Acerca de")).toBeVisible();
+      }
+      if (screen.route === "/trazas") {
+        await expect(page.getByText("Voz", { exact: true })).toBeVisible();
+        await expect(page.getByText("Grafo", { exact: true })).toBeVisible();
+      }
+      if (screen.route === "/agenda") {
+        await expect(page.getByText("Lun", { exact: true }).first()).toBeVisible();
       }
       await assertScreen(page, screen.name);
       await shoot(page, screen.route.slice(1), theme);
