@@ -3,6 +3,20 @@ import { describe, expect, it } from "vitest";
 import { TraceTimeline } from "./TraceTimeline";
 
 describe("TraceTimeline", () => {
+  it("does not draw a bar for a zero-duration span and never prints a fake 0 ms", () => {
+    render(
+      <TraceTimeline
+        spans={[
+          { name: "Ingesta", duration_ms: 0 },
+          { name: "Agente", duration_ms: 0.4 },
+        ]}
+      />,
+    );
+    expect(screen.getByText("0 ms")).toBeInTheDocument();
+    expect(screen.getByText("<1 ms")).toBeInTheDocument();
+    expect(screen.getAllByTestId("span-bar")).toHaveLength(1);
+  });
+
   it("renders spans with relative bars and expandable JSON", () => {
     render(
       <TraceTimeline

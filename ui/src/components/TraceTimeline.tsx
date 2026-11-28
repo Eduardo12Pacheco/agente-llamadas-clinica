@@ -26,10 +26,13 @@ export function TraceTimeline({ spans }: { spans: TraceSpan[] }) {
             <span className="ml-auto type-caption tabular text-subtle">{formatMs(span.duration_ms)}</span>
           </div>
           <div className="h-1.5 rounded-pill bg-surface-2" aria-hidden="true">
-            <div
-              className={clsx("h-full rounded-pill", span.status === "error" ? "bg-danger" : "bg-accent")}
-              style={{ width: `${Math.max(2, (span.duration_ms / max) * 100)}%` }}
-            />
+            {span.duration_ms > 0 ? (
+              <div
+                data-testid="span-bar"
+                className={clsx("h-full rounded-pill", span.status === "error" ? "bg-danger" : "bg-accent")}
+                style={{ width: `${Math.max(2, (span.duration_ms / max) * 100)}%` }}
+              />
+            ) : null}
           </div>
           {span.detail !== undefined ? (
             <details className="mt-1">

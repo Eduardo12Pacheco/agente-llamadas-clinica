@@ -172,4 +172,29 @@ describe("CallStage", () => {
     expect(screen.getByText("1.er audio 980 ms")).toBeInTheDocument();
     expect(screen.queryByText(/ms ms/)).not.toBeInTheDocument();
   });
+
+  it("shows an em dash, never 0 ms, for stages a text turn did not run", () => {
+    renderWithProviders(
+      <CallStage
+        {...props({
+          state: "speaking",
+          active: true,
+          latestLatency: {
+            turn: 1,
+            endpoint_ms: 0,
+            stt_ms: 0,
+            llm_first_token_ms: 200,
+            llm_total_ms: 1250,
+            tts_first_chunk_ms: 180,
+            first_audio_ms: 980,
+          },
+        })}
+      />,
+      { route: "/simulador" },
+    );
+    expect(screen.getByText("Endpoint —")).toBeInTheDocument();
+    expect(screen.getByText("STT —")).toBeInTheDocument();
+    expect(screen.queryByText("Endpoint 0 ms")).not.toBeInTheDocument();
+    expect(screen.queryByText("STT 0 ms")).not.toBeInTheDocument();
+  });
 });

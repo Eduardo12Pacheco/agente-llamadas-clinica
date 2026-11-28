@@ -71,6 +71,13 @@ export function EvaluationPage() {
     },
   });
 
+  const latestProgress = [...events]
+    .reverse()
+    .find((event) => event.type === "eval.progress");
+  const runState =
+    typeof latestProgress?.data.state === "string" ? latestProgress.data.state : "idle";
+  const runId =
+    typeof latestProgress?.data.run_id === "string" ? latestProgress.data.run_id : "";
   const progressEvent = [...events]
     .reverse()
     .find((event) => event.type === "eval.progress" && typeof event.data.progress === "number");
@@ -212,6 +219,12 @@ export function EvaluationPage() {
             {run.isError ? (
               <ErrorBanner message={t("evaluation.runError")} retryLabel={t("states.retry")} />
             ) : null}
+            <span
+              data-testid="eval-run-state"
+              data-state={runState}
+              data-run-id={runId}
+              className="sr-only"
+            />
             {progress !== null ? (
               <p className="type-caption text-subtle">
                 {t("evaluation.running")} · {formatPercent(progress / 100)}

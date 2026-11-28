@@ -118,6 +118,8 @@ export function formatElapsed(startedAt: string, nowMs: number): string {
 export function formatMs(ms: number | null | undefined): string {
   if (ms === null || ms === undefined || !Number.isFinite(ms)) return "—";
   const value = Math.max(0, ms);
+  if (value === 0) return "0 ms";
+  if (value < 1) return "<1 ms";
   if (value < 1000) return `${Math.round(value)} ms`;
   const seconds = formatNumber(value / 1000, 1);
   return seconds.endsWith(",0") ? `${seconds.slice(0, -2)} s` : `${seconds} s`;

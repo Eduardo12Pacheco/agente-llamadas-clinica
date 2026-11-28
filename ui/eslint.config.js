@@ -13,7 +13,7 @@ const attributeRule = {
 };
 
 export default tseslint.config(
-  { ignores: ["dist", "coverage", "../src/clinic_voice_agent/web/static", "e2e", "eslint.config.js", "vite.config.ts", "vitest.setup.ts", "playwright.config.ts", "scripts/**", "public/**"] },
+  { ignores: ["dist", "coverage", "../src/clinic_voice_agent/web/static", "e2e", "playwright-report", "test-results", "eslint.config.js", "vite.config.ts", "vitest.setup.ts", "playwright.config.ts", "scripts/**", "public/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   {

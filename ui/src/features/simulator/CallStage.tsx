@@ -22,17 +22,23 @@ const STATE_LABELS: Record<SessionState, MessageKey> = {
   error: "sim.stateError",
 };
 
+function latencyValue(value: number | null | undefined): string {
+  // A text-injected turn has no endpoint or STT work: show "—", never "0 ms"
+  // (DESIGN §10 demo realism, D12).
+  return value !== null && value !== undefined && value > 0 ? formatMs(value) : "—";
+}
+
 export function LatencyBar({ latency }: { latency: SimLatency }) {
   return (
     <p
       className="flex flex-wrap gap-x-2 type-caption tabular text-subtle"
       aria-label={t("sim.latency")}
     >
-      <span>{t("sim.latencyEndpoint", { ms: formatMs(latency.endpoint_ms) })}</span>
-      <span>{t("sim.latencyStt", { ms: formatMs(latency.stt_ms) })}</span>
-      <span>{t("sim.latencyLlm", { ms: formatMs(latency.llm_total_ms) })}</span>
-      <span>{t("sim.latencyTts", { ms: formatMs(latency.tts_first_chunk_ms) })}</span>
-      <span>{t("sim.latencyFirstAudio", { ms: formatMs(latency.first_audio_ms) })}</span>
+      <span>{t("sim.latencyEndpoint", { ms: latencyValue(latency.endpoint_ms) })}</span>
+      <span>{t("sim.latencyStt", { ms: latencyValue(latency.stt_ms) })}</span>
+      <span>{t("sim.latencyLlm", { ms: latencyValue(latency.llm_total_ms) })}</span>
+      <span>{t("sim.latencyTts", { ms: latencyValue(latency.tts_first_chunk_ms) })}</span>
+      <span>{t("sim.latencyFirstAudio", { ms: latencyValue(latency.first_audio_ms) })}</span>
     </p>
   );
 }

@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures";
 test.use({ storageState: "e2e/.auth/recepcion.json" });
 
 test("runs the text suite with the fake model and opens a scenario", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   await page.goto("/evaluacion");
   await expect(page.getByRole("heading", { name: "Evaluación" })).toBeVisible();
   await expect(page.getByText("Tasa de éxito")).toBeVisible();
@@ -20,7 +20,15 @@ test("runs the text suite with the fake model and opens a scenario", async ({ pa
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Ejecutar evaluación" }).click();
-  await expect(page.getByText("Aprobado").first()).toBeVisible({ timeout: 90_000 });
+
+  // Wait on the job's own status event, not on a long text timeout: under load
+  // the rendered table can lag behind the run (LP-8).
+  await expect(page.getByTestId("eval-run-state")).toHaveAttribute(
+    "data-state",
+    "done",
+    { timeout: 240_000 },
+  );
+  await expect(page.getByText("Aprobado").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Historial" })).toBeVisible();
   await expect(page.getByText("Todavía no hay ejecuciones.")).toHaveCount(0);
 });

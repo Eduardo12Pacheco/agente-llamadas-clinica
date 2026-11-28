@@ -30,6 +30,8 @@ describe("format", () => {
   it("keeps a single unit for latencies and never prints milliseconds twice", () => {
     expect(formatMs(412)).toBe("412 ms");
     expect(formatMs(999)).toBe("999 ms");
+    expect(formatMs(0)).toBe("0 ms");
+    expect(formatMs(0.4)).toBe("<1 ms");
     expect(formatMs(1200)).toBe("1,2 s");
     expect(formatMs(2000)).toBe("2 s");
     expect(formatMs(null)).toBe("—");
