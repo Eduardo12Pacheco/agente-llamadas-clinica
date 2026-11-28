@@ -42,6 +42,20 @@ def make_engine(home: Path) -> Engine:
     return engine
 
 
+@contextmanager
+def engine_scope(home: Path) -> Iterator[Engine]:
+    """Yield the engine for ``home`` and dispose it on exit.
+
+    Pooled SQLite connections keep ``clinic.db`` open; disposing releases them,
+    which Windows requires before a temporary home directory can be removed.
+    """
+    engine = make_engine(home)
+    try:
+        yield engine
+    finally:
+        engine.dispose()
+
+
 def make_session_factory(engine: Engine) -> sessionmaker[Session]:
     """Return a session factory that never expires committed objects."""
     return sessionmaker(bind=engine, expire_on_commit=False, future=True)

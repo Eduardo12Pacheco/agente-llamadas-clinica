@@ -170,7 +170,7 @@ def scripted_lines(path: object, patient_id: str = "P0003") -> list[str]:
     from pathlib import Path  # noqa: PLC0415
 
     from clinic_voice_agent.adapters.persistence.db import (  # noqa: PLC0415
-        make_engine,
+        engine_scope,
         upgrade_to_head,
     )
     from clinic_voice_agent.adapters.persistence.repositories import (  # noqa: PLC0415
@@ -191,9 +191,11 @@ def scripted_lines(path: object, patient_id: str = "P0003") -> list[str]:
     # Build a throwaway home to read the seeded patient.
     import tempfile  # noqa: PLC0415
 
-    with tempfile.TemporaryDirectory(prefix="clinic-lines-") as tmp:
+    with (
+        tempfile.TemporaryDirectory(prefix="clinic-lines-") as tmp,
+        engine_scope(Path(tmp)) as engine,
+    ):
         settings = Settings(home=Path(tmp), demo=True, embed_provider="fake", synthetic_data=True)
-        engine = make_engine(settings.data_dir)
         upgrade_to_head(settings.data_dir)
         seed_demo(engine, FakeClock(DEMO_NOW))
         patient = PatientRepository(engine).get(patient_id)

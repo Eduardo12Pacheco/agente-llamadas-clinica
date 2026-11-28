@@ -21,7 +21,7 @@ from sqlalchemy.engine import Engine
 
 from clinic_voice_agent.adapters.cli.render import console
 from clinic_voice_agent.adapters.llm.fake import FakeChatModelPort
-from clinic_voice_agent.adapters.persistence.db import make_engine, upgrade_to_head
+from clinic_voice_agent.adapters.persistence.db import engine_scope, upgrade_to_head
 from clinic_voice_agent.adapters.persistence.repositories import (
     CallRepository,
     PatientRepository,
@@ -293,7 +293,10 @@ class AgentScenarioExecutor:
         self._provider = provider
 
     async def execute(self, scenario: Scenario) -> Observation:  # noqa: PLR0915
-        with tempfile.TemporaryDirectory(prefix=f"clinic-eval-{scenario.id}-") as raw_home:
+        with (
+            tempfile.TemporaryDirectory(prefix=f"clinic-eval-{scenario.id}-") as raw_home,
+            engine_scope(Path(raw_home)) as engine,
+        ):
             home = Path(raw_home)
             settings = Settings(
                 home=home,
@@ -304,7 +307,6 @@ class AgentScenarioExecutor:
                 identity_salt=f"eval-{scenario.id}",
             )
             upgrade_to_head(home)
-            engine = make_engine(home)
             clock = FakeClock(DEMO_NOW)
             seed_demo(engine, clock)
             placeholders = _placeholders(engine, scenario.patient) if scenario.patient else {}
@@ -554,7 +556,10 @@ def _run_audio(
 
     async def run() -> dict[str, Any]:
         measurements = await measure_items(items, stt)
-        with tempfile.TemporaryDirectory(prefix="clinic-audio-agent-") as raw_home:
+        with (
+            tempfile.TemporaryDirectory(prefix="clinic-audio-agent-") as raw_home,
+            engine_scope(Path(raw_home)) as engine,
+        ):
             agent_settings = Settings(
                 home=Path(raw_home),
                 demo=True,
@@ -564,7 +569,6 @@ def _run_audio(
                 identity_salt="audio-pipeline",
             )
             upgrade_to_head(agent_settings.data_dir)
-            engine = make_engine(agent_settings.data_dir)
             seed_demo(engine, FakeClock(DEMO_NOW))
             agent = ClinicVoiceAgent.from_settings(
                 agent_settings,
