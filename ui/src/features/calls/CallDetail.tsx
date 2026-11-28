@@ -234,6 +234,7 @@ export function CallDetail({
         <Transcript
           turns={call.turns}
           startedAt={call.started_at}
+          callId={call.id}
           recordingAvailable={call.recording_available}
           onPlayTurn={playSegment}
         />

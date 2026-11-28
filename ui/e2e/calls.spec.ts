@@ -40,11 +40,46 @@ test.describe("Llamadas", () => {
     const context = page.getByRole("tablist").last();
     await expect(context.getByRole("tab", { name: "Paciente" })).toBeVisible();
     await context.getByRole("tab", { name: "Agente" }).click();
-    await expect(page.getByText("Identidad")).toBeVisible();
+    await expect(page.getByText("Identidad", { exact: true })).toBeVisible();
     await context.getByRole("tab", { name: "Ticket" }).click();
     await expect(page.getByText("Ticket", { exact: true })).toBeVisible();
 
     await writeJson(api, `/calls/${callId}/hangup`);
+  });
+
+  test("seeded history call shows the strip, waterfall and decision chips", async ({ page }) => {
+    await page.goto("/llamadas");
+    await page.getByRole("tab", { name: "Historial" }).click();
+    const seeded = page
+      .locator('ul[aria-label="Llamadas"] button', { hasText: "Desconocido" })
+      .first();
+    await expect(seeded).toBeVisible();
+    await seeded.click();
+
+    await expect(page.getByRole("heading", { name: "Desconocido" }).first()).toBeVisible();
+    const strip = page.getByTestId("call-strip");
+    await expect(strip).toBeVisible();
+    await expect(strip).toHaveAttribute("data-state", "ended");
+    await expect(strip).toContainText("Finalizada");
+    await expect(strip).toContainText("1 min 45 s");
+    await expect(strip.getByTitle(/envolvente determinista/i)).toBeVisible();
+    await expect(strip.getByLabel("Nivel del paciente")).toBeVisible();
+    await expect(strip.getByLabel("Nivel del agente")).toBeVisible();
+
+    await expect(page.getByText(/1\.er audio [\d.,]+ (ms|s)/).first()).toBeVisible();
+    await expect(page.getByText("Guard de entrada ✓")).toBeVisible();
+    await expect(page.getByText("Intención: Horarios")).toBeVisible();
+    await expect(page.getByText("Identidad pendiente")).toBeVisible();
+    await expect(page.getByText("Consultar citas · Requiere identidad")).toBeVisible();
+    await expect(page.getByText("Guard de salida ✓")).toBeVisible();
+    await expect(page.getByText("Identidad requerida · Consultar citas bloqueada")).toBeVisible();
+
+    const traceLink = page.getByRole("link", { name: /Consultar citas · Requiere identidad/ });
+    await expect(traceLink).toHaveAttribute("href", /\/trazas\?call=.+&turn=1/);
+
+    await expect(page.getByText("Verificación de identidad")).toBeVisible();
+    await expect(page.getByText("Intentos restantes: 3 de 3")).toBeVisible();
+    await expect(page.getByText("get_my_appointments · requiere identidad")).toBeVisible();
   });
 
   test("opens a finished call from history with latency chips", async ({

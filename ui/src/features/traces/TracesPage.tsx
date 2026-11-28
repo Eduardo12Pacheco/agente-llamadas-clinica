@@ -1,5 +1,6 @@
 import { Activity } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Card } from "../../components/Card";
 import { EmptyState, ErrorBanner, Skeleton } from "../../components/States";
 import { TraceTimeline, type TraceSpan } from "../../components/TraceTimeline";
@@ -38,8 +39,16 @@ function toTimeline(trace: Trace): TraceSpan[] {
 }
 
 export function TracesPage() {
+  const [searchParams] = useSearchParams();
+  const callParam = searchParams.get("call");
+  const turnParam = searchParams.get("turn");
   const [selected, setSelected] = useState<number | null>(null);
   const list = useQuery({ queryKey: ["traces", "list"], queryFn: () => api.traces({ limit: 100 }) });
+  const callTraces = useQuery({
+    queryKey: ["traces", "call", callParam],
+    queryFn: () => api.traces({ call_id: callParam as string, limit: 100 }),
+    enabled: Boolean(callParam),
+  });
   const detail = useQuery({
     queryKey: ["trace", selected],
     queryFn: () => api.trace(selected as number),
@@ -53,6 +62,16 @@ export function TracesPage() {
       setSelected(rows[0].id);
     }
   }, [rows, selected]);
+  useEffect(() => {
+    const fromCall = callTraces.data ?? [];
+    if (!callParam || fromCall.length === 0) return;
+    const match =
+      turnParam !== null ? fromCall.find((trace) => String(trace.turn_idx) === turnParam) : undefined;
+    const target = match ?? fromCall[0];
+    if (!target) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- deep link from a decision chip
+    setSelected(target.id);
+  }, [callParam, turnParam, callTraces.data]);
 
   useListNavigation({
     ids: rows.map((row) => String(row.id)),
