@@ -6,6 +6,7 @@ import { EmptyState } from "../../components/States";
 import { t } from "../../i18n/t";
 import type { CallEvent } from "../../lib/api";
 import { formatCountdown } from "../../lib/format";
+import { ruleLabel, toolLabel } from "../../lib/labels";
 
 const APPROVAL_TTL_MS = 15 * 60 * 1000;
 
@@ -101,7 +102,10 @@ export function OperatorMiniPanel({ events }: { events: CallEvent[] }) {
                 const decision = dataString(event, "decision") ?? dataString(event, "kind") ?? "allow";
                 return (
                   <li key={event.id} className="flex items-center justify-between gap-2 type-small">
-                    <span className="mono truncate">{name}</span>
+                    <span className="min-w-0 truncate" title={toolLabel(name)}>
+                      {toolLabel(name)}{" "}
+                      <span className="mono type-caption text-subtle">{name}</span>
+                    </span>
                     <DecisionBadge decision={decision} />
                   </li>
                 );
@@ -120,12 +124,16 @@ export function OperatorMiniPanel({ events }: { events: CallEvent[] }) {
               {t("sim.approvalPending")}
             </p>
             <div className="flex items-center justify-between gap-2">
-              <span className="mono type-caption">{approval.tool}</span>
+              <span className="type-caption">
+                {toolLabel(approval.tool)}{" "}
+                <span className="mono text-subtle">{approval.tool}</span>
+              </span>
               <RiskBadge risk={approval.risk} />
             </div>
             {approval.rule ? (
               <p className="type-caption text-subtle">
-                {t("sim.approvalRule")}: {approval.rule}
+                {t("sim.approvalRule")}: {ruleLabel(approval.rule)}{" "}
+                <span className="mono">{approval.rule}</span>
               </p>
             ) : null}
             <p className={`type-caption tabular ${countdownTone}`}>{countdownLabel}</p>

@@ -30,7 +30,11 @@ class CallSummaryInput:
 def build_summary(data: CallSummaryInput, *, now: datetime | None = None) -> str:
     """Render the deterministic operator summary; unverified callers stay anonymous."""
     intent = (data.intent or "").strip() or es_ec.SUMMARY_NO_INTENT
-    tools = ", ".join(data.tools_used) if data.tools_used else es_ec.SUMMARY_NO_TOOLS
+    tools = (
+        ", ".join(es_ec.TOOL_LABELS.get(name, name) for name in data.tools_used)
+        if data.tools_used
+        else es_ec.SUMMARY_NO_TOOLS
+    )
     if not data.verified or data.patient is None:
         return es_ec.SUMMARY_UNVERIFIED.format(intent=intent, tools=tools)
 

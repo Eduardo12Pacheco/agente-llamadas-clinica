@@ -109,6 +109,9 @@ describe("TracesPage", () => {
     expect(screen.getByTitle(callId)).toBeInTheDocument();
     const duration = screen.getByTestId("trace-duration");
     expect(duration).toHaveClass("w-16", "whitespace-nowrap", "tabular");
+    expect(screen.getByText("1 dic 2026, 14:00")).toBeInTheDocument();
+    const model = screen.getByText("Modelo demo · determinista");
+    expect(model).not.toHaveClass("truncate");
   });
 
   it("hides the voice card when the trace has no voice spans", async () => {

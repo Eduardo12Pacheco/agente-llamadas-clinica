@@ -158,6 +158,14 @@ async def test_empty_model_text_uses_the_template() -> None:
     assert summary == build_summary(DATA, now=DEMO_NOW)
 
 
+def test_deterministic_summary_uses_spanish_tool_labels() -> None:
+    summary = build_summary(DATA, now=DEMO_NOW)
+    assert "Buscar horarios" in summary
+    assert "Agendar cita" in summary
+    assert "find_available_slots" not in summary
+    assert "book_appointment" not in summary
+
+
 def test_summary_service_rejects_negative_timeout() -> None:
     with pytest.raises(ValueError, match="timeout_s"):
         SummaryService(None, timeout_s=0)

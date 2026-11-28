@@ -2,12 +2,12 @@ import { Activity } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Card } from "../../components/Card";
-import { IdValue } from "../../components/IdValue";
+import { CopyButton, IdValue } from "../../components/IdValue";
 import { EmptyState, ErrorBanner, Skeleton } from "../../components/States";
 import { TraceTimeline, type TraceSpan } from "../../components/TraceTimeline";
 import { t } from "../../i18n/t";
 import { api, type TraceSpan as ApiTraceSpan } from "../../lib/api";
-import { formatDateTime, formatMs, shortId } from "../../lib/format";
+import { formatDateTime, formatMs } from "../../lib/format";
 import { useListNavigation } from "../../lib/keys";
 import { traceNodeLabel } from "../../lib/labels";
 import { useQuery } from "@tanstack/react-query";
@@ -155,13 +155,14 @@ export function TracesPage() {
           ) : (
             <ul>
               {rows.map((row) => (
-                <li key={row.id}>
+                <li key={row.id} className="relative border-b border-border">
                   <button
                     type="button"
+                    data-testid="trace-row"
                     onClick={() => setSelected(row.id)}
                     aria-current={selected === row.id ? "true" : undefined}
                     aria-label={t("traces.open", { call: row.call_id })}
-                    className="flex w-full flex-col gap-1 border-b border-border px-4 py-2 text-left hover:bg-surface-2 aria-[current=true]:bg-accent-soft"
+                    className="flex w-full flex-col gap-1 px-4 py-2 pr-10 text-left hover:bg-surface-2 aria-[current=true]:bg-accent-soft"
                   >
                     <span className="flex items-center justify-between gap-2 type-small">
                       <span className="truncate font-medium">
@@ -177,17 +178,17 @@ export function TracesPage() {
                       </span>
                     </span>
                     <span className="flex min-w-0 items-center gap-2 type-caption text-muted">
-                      <span className="mono truncate" title={row.call_id}>
-                        {shortId(row.call_id)}
+                      <span className="mono" title={row.call_id}>
+                        {row.call_id.slice(0, 8)}
                       </span>
-                      <span
-                        className="truncate"
-                        title={`${formatDateTime(row.started_at)} · ${modelLabel(row.model)}`}
-                      >
-                        {formatDateTime(row.started_at)} · {modelLabel(row.model)}
-                      </span>
+                      <span className="shrink-0">{formatDateTime(row.started_at)}</span>
                     </span>
+                    <span className="type-caption text-muted">{modelLabel(row.model)}</span>
                   </button>
+                  <CopyButton
+                    value={row.call_id}
+                    className="absolute bottom-2 right-2 inline-flex h-5 w-5 items-center justify-center rounded-sm text-muted hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
+                  />
                 </li>
               ))}
             </ul>

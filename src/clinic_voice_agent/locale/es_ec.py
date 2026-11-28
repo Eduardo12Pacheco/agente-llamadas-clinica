@@ -64,6 +64,23 @@ SUMMARY_NO_INTENT = "no indicada"
 SUMMARY_NO_TOOLS = "ninguna"
 SUMMARY_NO_APPOINTMENTS = "ninguna"
 
+# Human-readable tool names for operator-facing summaries (DESIGN §10).
+TOOL_LABELS = {
+    "search_knowledge": "Buscar en la base de conocimiento",
+    "get_clinic_info": "Información de la clínica",
+    "list_services": "Listar servicios",
+    "get_price": "Consultar precio",
+    "find_available_slots": "Buscar horarios",
+    "verify_identity": "Verificar identidad",
+    "register_patient": "Registrar paciente",
+    "get_my_appointments": "Consultar citas",
+    "book_appointment": "Agendar cita",
+    "reschedule_appointment": "Reprogramar cita",
+    "cancel_appointment": "Cancelar cita",
+    "request_human": "Solicitar recepción",
+    "report_emergency": "Reportar emergencia",
+}
+
 # --- emergencies / policy --------------------------------------------------
 EMERGENCY_PROTOCOL = (
     "Si tiene sangrado abundante, hinchazón con fiebre o un golpe fuerte en los "
@@ -204,4 +221,5 @@ __all__ = [
     "SUMMARY_NO_TOOLS",
     "SUMMARY_UNVERIFIED",
     "SUMMARY_VERIFIED",
+    "TOOL_LABELS",
 ]

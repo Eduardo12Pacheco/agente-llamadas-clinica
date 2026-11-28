@@ -10,7 +10,7 @@ import { useToast } from "../../components/Toast";
 import { t } from "../../i18n/t";
 import { useListNavigation } from "../../lib/keys";
 import { formatCountdown } from "../../lib/format";
-import { ruleLabel } from "../../lib/labels";
+import { ruleLabel, toolLabel } from "../../lib/labels";
 import { useEventStream } from "../../lib/sse";
 import { useNow } from "../../lib/ticker";
 import { useApprovalDecision, useApprovals } from "./useApprovals";
@@ -147,7 +147,8 @@ export function ApprovalsPage() {
                       </span>
                       <span>
                         <span className="text-muted">{t("approvals.tool")}: </span>
-                        <span className="mono">{row.tool}</span>
+                        {toolLabel(row.tool)}{" "}
+                        <span className="mono type-caption text-subtle">{row.tool}</span>
                       </span>
                       <span>
                         <span className="text-muted">{t("approvals.rule")}: </span>

@@ -73,6 +73,8 @@ describe("ApprovalsPage", () => {
     mockFetch(routes(() => jsonResponse([approval()])));
     renderWithProviders(<ApprovalsPage />, { route: "/aprobaciones" });
     expect(await screen.findByText(/Ana Torres/)).toBeInTheDocument();
+    expect(screen.getByText("Cancelar cita")).toBeInTheDocument();
+    expect(screen.getByText("cancel_appointment")).toBeInTheDocument();
     expect(screen.getByText(/cancel_lt_24h/)).toBeInTheDocument();
     expect(screen.getByText("Llamada en curso")).toBeInTheDocument();
     expect(screen.getByText("Riesgo alto")).toBeInTheDocument();

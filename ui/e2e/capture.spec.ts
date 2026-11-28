@@ -103,12 +103,9 @@ test("@capture captures every operator screen in light and dark", async ({ page,
     )) {
       await page.goto(screen.route);
       if (screen.route === "/trazas") {
-        const rows = page.locator('[data-pane="trace-list"] button');
-        const total = await rows.count();
-        for (let index = 0; index < total; index += 1) {
-          await rows.nth(index).click();
-          if (await page.getByText("Voz", { exact: true }).count()) break;
-        }
+        // Deep-link to the booking call whose trace has the voice waterfall;
+        // the first row of the generic list does not always carry voice data.
+        await page.goto(`/trazas?call=${bookingCall}`);
       }
       if (screen.route === "/evaluacion") {
         await expect(page.getByText("Tasa de éxito")).toBeVisible();
