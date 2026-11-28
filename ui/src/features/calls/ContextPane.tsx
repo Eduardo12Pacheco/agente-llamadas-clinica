@@ -9,6 +9,7 @@ import { t } from "../../i18n/t";
 import type { CallDetail, Patient } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { usePatient } from "./useCalls";
+import { VerificationPanel } from "./VerificationPanel";
 
 function percentile(values: number[], p: number): number | null {
   if (values.length === 0) return null;
@@ -26,7 +27,18 @@ function Field({ label, value }: { label: string; value: string | null | undefin
   );
 }
 
-function PatientTab({ patient, loading, clinicalAllowed }: { patient: Patient | undefined; loading: boolean; clinicalAllowed: boolean }) {
+function PatientTab({
+  call,
+  patient,
+  loading,
+  clinicalAllowed,
+}: {
+  call: CallDetail;
+  patient: Patient | undefined;
+  loading: boolean;
+  clinicalAllowed: boolean;
+}) {
+  if (!call.verified) return <VerificationPanel identity={call.identity} />;
   if (loading) return <Skeleton rows={5} />;
   if (!patient) return <EmptyState title={t("calls.patientEmpty")} />;
   return (
@@ -166,7 +178,7 @@ export function ContextPane({ call }: { call: CallDetail | null }) {
   const { user } = useAuth();
   const [tab, setTab] = useState("patient");
   const clinicalAllowed = Boolean(user && ["clinician", "admin"].includes(user.role));
-  const patient = usePatient(call?.patient_id ?? null, clinicalAllowed);
+  const patient = usePatient(call?.verified ? call.patient_id : null, clinicalAllowed);
 
   if (!call) return <EmptyState title={t("calls.selectCall")} />;
 
@@ -180,7 +192,12 @@ export function ContextPane({ call }: { call: CallDetail | null }) {
           value: "patient",
           label: t("calls.contextPatient"),
           content: (
-            <PatientTab patient={patient.data} loading={patient.isLoading} clinicalAllowed={clinicalAllowed} />
+            <PatientTab
+              call={call}
+              patient={patient.data}
+              loading={patient.isLoading}
+              clinicalAllowed={clinicalAllowed}
+            />
           ),
         },
         { value: "agent", label: t("calls.contextAgent"), content: <AgentTab call={call} /> },
