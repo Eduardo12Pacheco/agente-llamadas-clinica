@@ -51,7 +51,9 @@ test.describe("Llamadas", () => {
     await page.goto("/llamadas");
     await page.getByRole("tab", { name: "Historial" }).click();
     const seeded = page
-      .locator('ul[aria-label="Llamadas"] button', { hasText: "Desconocido" })
+      .locator('ul[aria-label="Llamadas"] button', {
+        hasText: "Los sábados atendemos de ocho de la mañana",
+      })
       .first();
     await expect(seeded).toBeVisible();
     await seeded.click();
