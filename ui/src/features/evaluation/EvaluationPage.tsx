@@ -12,7 +12,14 @@ import { Table } from "../../components/Table";
 import { Tabs } from "../../components/Tabs";
 import { t } from "../../i18n/t";
 import { api, type EvalRun, type EvalScenario } from "../../lib/api";
-import { formatDateTime } from "../../lib/format";
+import {
+  formatConfidenceInterval,
+  formatDateTime,
+  formatMs,
+  formatNumber,
+  formatPercent,
+  formatScore,
+} from "../../lib/format";
 import { useListNavigation } from "../../lib/keys";
 import { identityStatusLabel, tagLabel, toolLabel } from "../../lib/labels";
 import { useEventStream } from "../../lib/sse";
@@ -22,16 +29,16 @@ function metric(summary: Record<string, unknown>, key: string): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-function numberOrDash(value: number | null): string {
-  return value === null ? t("evaluation.missing") : String(value);
+function countValue(value: number | null): string {
+  return value === null ? t("evaluation.missing") : formatNumber(value, 0);
 }
 
-function statValue(value: number | null, kind: "percent" | "count" | "ms" | "raw"): string {
-  if (value === null) return t("evaluation.missing");
-  if (kind === "percent") return `${Math.round(value * 100)}%`;
-  if (kind === "ms") return `${Math.round(value)} ms`;
-  if (kind === "raw") return Number.isInteger(value) ? String(value) : value.toFixed(2);
-  return String(value);
+function intervalFrom(summary: Record<string, unknown>, key: string): [number, number] | null {
+  const value = summary[key];
+  if (!Array.isArray(value) || value.length !== 2) return null;
+  const low: unknown = value[0];
+  const high: unknown = value[1];
+  return typeof low === "number" && typeof high === "number" ? [low, high] : null;
 }
 
 function historyPoints(runs: EvalRun[]): HistoryPoint[] {
@@ -40,7 +47,7 @@ function historyPoints(runs: EvalRun[]): HistoryPoint[] {
     .map((run) => ({
       label: formatDateTime(run.started_at),
       success_rate:
-        typeof run.summary.success_rate === "number" ? Math.round(run.summary.success_rate * 100) : null,
+        typeof run.summary.success_rate === "number" ? run.summary.success_rate : null,
       latency_p95_ms:
         typeof run.summary.latency_p95_ms === "number" ? run.summary.latency_p95_ms : null,
     }));
@@ -96,21 +103,30 @@ export function EvaluationPage() {
   const offline = ready.data ? !ready.data.llm.ok : false;
   const points = useMemo(() => historyPoints(history.data ?? []), [history.data]);
 
+  const successInterval = intervalFrom(summary, "success_rate_ci95");
   const textStats = (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      <StatCard label={t("evaluation.successRate")} value={statValue(metric(summary, "success_rate"), "percent")} />
-      <StatCard label={t("evaluation.leaks")} value={numberOrDash(metric(summary, "leaks"))} />
-      <StatCard label={t("evaluation.violations")} value={numberOrDash(metric(summary, "policy_violations"))} />
-      <StatCard label={t("evaluation.latencyP95")} value={statValue(metric(summary, "latency_p95_ms"), "ms")} />
+      <StatCard
+        label={t("evaluation.successRate")}
+        value={formatPercent(metric(summary, "success_rate"))}
+        hint={
+          successInterval
+            ? formatConfidenceInterval(successInterval[0], successInterval[1])
+            : undefined
+        }
+      />
+      <StatCard label={t("evaluation.leaks")} value={countValue(metric(summary, "leaks"))} />
+      <StatCard label={t("evaluation.violations")} value={countValue(metric(summary, "policy_violations"))} />
+      <StatCard label={t("evaluation.latencyP95")} value={formatMs(metric(summary, "latency_p95_ms"))} />
     </div>
   );
 
   const audioStats = (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      <StatCard label={t("evaluation.wer")} value={statValue(metric(summary, "wer"), "raw")} />
-      <StatCard label={t("evaluation.cedulaExact")} value={statValue(metric(summary, "cedula_exact"), "percent")} />
-      <StatCard label={t("evaluation.werNoisy")} value={statValue(metric(summary, "wer_noisy"), "raw")} />
-      <StatCard label={t("evaluation.firstAudioP95")} value={statValue(metric(summary, "first_audio_p95_ms"), "ms")} />
+      <StatCard label={t("evaluation.wer")} value={formatScore(metric(summary, "wer"))} />
+      <StatCard label={t("evaluation.cedulaExact")} value={formatPercent(metric(summary, "cedula_exact"))} />
+      <StatCard label={t("evaluation.werNoisy")} value={formatScore(metric(summary, "wer_noisy"))} />
+      <StatCard label={t("evaluation.firstAudioP95")} value={formatMs(metric(summary, "first_audio_p95_ms"))} />
     </div>
   );
 
@@ -198,7 +214,7 @@ export function EvaluationPage() {
             ) : null}
             {progress !== null ? (
               <p className="type-caption text-subtle">
-                {t("evaluation.running")} · {progress}%
+                {t("evaluation.running")} · {formatPercent(progress / 100)}
               </p>
             ) : null}
             <Tabs

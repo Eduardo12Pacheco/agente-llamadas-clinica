@@ -255,6 +255,11 @@
             "title": "Event",
             "type": "string"
           },
+          "hash": {
+            "default": "",
+            "title": "Hash",
+            "type": "string"
+          },
           "hash_short": {
             "title": "Hash Short",
             "type": "string"

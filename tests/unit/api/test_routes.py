@@ -239,7 +239,8 @@ def test_audit_list_verify_and_export(api) -> None:
     assert listing.status_code == 200
     events = [item["event"] for item in listing.json()]
     assert "data.seeded" in events
-    assert len(listing.json()[0]["hash_short"]) == 12
+    assert len(listing.json()[0]["hash_short"]) == 8
+    assert listing.json()[0]["hash"].startswith(listing.json()[0]["hash_short"])
     verified = api.client.get("/api/v1/audit/verify")
     assert verified.status_code == 200
     assert verified.json()["ok"] is True

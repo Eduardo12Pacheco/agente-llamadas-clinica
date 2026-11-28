@@ -73,7 +73,8 @@ export function auditRow(seq: number, overrides: Record<string, unknown> = {}) {
     actor: "recepcion",
     event: "identity.verified",
     call_id: "CALL-1",
-    hash_short: "abcdef123456",
+    hash: "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
+    hash_short: "abcdef12",
     payload: { patient_id: "P0001" },
     ...overrides,
   };

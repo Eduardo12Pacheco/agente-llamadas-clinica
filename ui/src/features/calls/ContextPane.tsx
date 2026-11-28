@@ -6,6 +6,8 @@ import { Card } from "../../components/Card";
 import { EmptyState, Skeleton } from "../../components/States";
 import { Tabs } from "../../components/Tabs";
 import { t } from "../../i18n/t";
+import { formatTime } from "../../lib/format";
+import { eventLabel } from "../../lib/labels";
 import type { CallDetail, Patient } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { usePatient } from "./useCalls";
@@ -104,8 +106,10 @@ function AgentTab({ call }: { call: CallDetail }) {
               <ul className="flex flex-col gap-1">
                 {tools.map((event) => (
                   <li key={event.id} className="flex items-center justify-between gap-2 type-small">
-                    <span className="mono truncate">{event.type}</span>
-                    <Badge tone="neutral">{new Date(event.ts).toLocaleTimeString("es-EC")}</Badge>
+                    <span className="min-w-0 truncate" title={eventLabel(event.type)}>
+                      {eventLabel(event.type)}
+                    </span>
+                    <Badge tone="neutral">{formatTime(event.ts)}</Badge>
                   </li>
                 ))}
               </ul>

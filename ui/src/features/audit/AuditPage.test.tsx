@@ -38,7 +38,7 @@ describe("AuditPage", () => {
     renderWithProviders(<AuditPage />, { route: "/auditoria" });
     expect(await screen.findByText("No se pudieron cargar los eventos.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Reintentar" }));
-    expect(await screen.findByText("abcdef123456")).toBeInTheDocument();
+    expect(await screen.findByText("abcdef12")).toBeInTheDocument();
   });
 
   it("shows an intact chain and human-labelled audit rows", async () => {
@@ -88,7 +88,7 @@ describe("AuditPage", () => {
     const user = userEvent.setup();
     const fetchMock = mockFetch(routes(() => jsonResponse([auditRow(1)])));
     renderWithProviders(<AuditPage />, { route: "/auditoria" });
-    await screen.findByText("abcdef123456");
+    await screen.findByText("abcdef12");
     await user.click(screen.getByLabelText("Evento"));
     await user.click(await screen.findByRole("option", { name: /policy\.blocked_output/ }));
     await waitFor(() =>
@@ -108,7 +108,7 @@ describe("AuditPage", () => {
     renderWithProviders(<AuditPage />, { route: "/auditoria" });
     const exportLink = screen.getByRole("link", { name: "Exportar CSV" });
     expect(exportLink).toHaveAttribute("href", "/api/v1/audit/export.csv");
-    await user.click(await screen.findByText("abcdef123456"));
+    await user.click(await screen.findByText("abcdef12"));
     expect(await screen.findByText(/P0001/)).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });

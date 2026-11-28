@@ -1,15 +1,28 @@
+const TZ = "America/Guayaquil";
+const NBSP = "\u00A0";
+
 const timeFormat = new Intl.DateTimeFormat("es-EC", {
   hour: "2-digit",
   minute: "2-digit",
   hour12: false,
-  timeZone: "America/Guayaquil",
+  timeZone: TZ,
 });
 
 const dateFormat = new Intl.DateTimeFormat("es-EC", {
-  day: "2-digit",
+  day: "numeric",
   month: "short",
   year: "numeric",
-  timeZone: "America/Guayaquil",
+  timeZone: TZ,
+});
+
+const dateTimeFormat = new Intl.DateTimeFormat("es-EC", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+  timeZone: TZ,
 });
 
 export type CountdownTone = "calm" | "warning" | "danger" | "expired";
@@ -18,6 +31,45 @@ export interface Countdown {
   /** Null when there is no number to show (expired). */
   text: string | null;
   tone: CountdownTone;
+}
+
+/** es-EC number with a fixed number of decimals (comma decimal separator). */
+export function formatNumber(value: number | null | undefined, digits = 0): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  return new Intl.NumberFormat("es-EC", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
+}
+
+/** DESIGN §10 percentages: one decimal and a non-breaking space before %. */
+export function formatPercent(value: number | null | undefined, digits = 1): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  return `${formatNumber(value * 100, digits)}${NBSP}%`;
+}
+
+/** Scores/WER use two decimals and never the four decimals of raw reports. */
+export function formatScore(value: number | null | undefined, digits = 2): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  return formatNumber(value, digits);
+}
+
+/** DESIGN §10 confidence interval: `IC 95 %: 0,67–0,82`. */
+export function formatConfidenceInterval(
+  low: number | null | undefined,
+  high: number | null | undefined,
+): string {
+  if (
+    low === null ||
+    low === undefined ||
+    high === null ||
+    high === undefined ||
+    !Number.isFinite(low) ||
+    !Number.isFinite(high)
+  ) {
+    return "—";
+  }
+  return `IC 95${NBSP}%: ${formatNumber(low, 2)}–${formatNumber(high, 2)}`;
 }
 
 export function formatTime(iso: string): string {
@@ -30,9 +82,10 @@ export function formatDate(iso: string): string {
   return Number.isNaN(date.getTime()) ? "—" : dateFormat.format(date);
 }
 
+/** DESIGN §10 dates: `1 dic 2026, 09:00` (no seconds, no a. m.). */
 export function formatDateTime(iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "—" : `${dateFormat.format(date)} · ${timeFormat.format(date)}`;
+  return Number.isNaN(date.getTime()) ? "—" : dateTimeFormat.format(date);
 }
 
 /**
@@ -66,7 +119,7 @@ export function formatMs(ms: number | null | undefined): string {
   if (ms === null || ms === undefined || !Number.isFinite(ms)) return "—";
   const value = Math.max(0, ms);
   if (value < 1000) return `${Math.round(value)} ms`;
-  const seconds = (value / 1000).toFixed(1).replace(".", ",");
+  const seconds = formatNumber(value / 1000, 1);
   return seconds.endsWith(",0") ? `${seconds.slice(0, -2)} s` : `${seconds} s`;
 }
 

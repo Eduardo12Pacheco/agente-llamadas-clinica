@@ -9,7 +9,8 @@ import { Select } from "../../components/Select";
 import { EmptyState, ErrorBanner, Skeleton } from "../../components/States";
 import { t } from "../../i18n/t";
 import { api, type AuditRow } from "../../lib/api";
-import { shortId } from "../../lib/format";
+import { IdValue } from "../../components/IdValue";
+import { formatDateTime } from "../../lib/format";
 import { useListNavigation } from "../../lib/keys";
 import { actorLabel, eventLabel } from "../../lib/labels";
 import { queryKeys } from "../../lib/query";
@@ -227,7 +228,7 @@ export function AuditPage() {
                     }}
                     className="h-11 cursor-pointer border-b border-border last:border-b-0 hover:bg-surface-2 aria-selected:bg-accent-soft"
                   >
-                    <td className="px-4 type-caption tabular text-subtle">{new Date(row.ts).toLocaleString("es-EC")}</td>
+                    <td className="px-4 type-caption tabular text-subtle">{formatDateTime(row.ts)}</td>
                     <td className="px-4 type-small" title={row.actor}>
                       {actorLabel(row.actor)}
                     </td>
@@ -235,10 +236,12 @@ export function AuditPage() {
                       <span className="block">{eventLabel(row.event)}</span>
                       <span className="mono type-caption text-subtle">{row.event}</span>
                     </td>
-                    <td className="px-4 type-small mono" title={row.call_id ?? undefined}>
-                      {row.call_id ? shortId(row.call_id) : "—"}
+                    <td className="px-4 type-small">
+                      <IdValue value={row.call_id} />
                     </td>
-                    <td className="px-4 type-small mono">{row.hash_short}</td>
+                    <td className="px-4 type-small">
+                      <IdValue value={row.hash} />
+                    </td>
                   </tr>
                 ))}
                 <tr style={{ height: Math.max(0, (rows.length - end) * ROW_HEIGHT) }} aria-hidden="true">
@@ -261,7 +264,7 @@ export function AuditPage() {
         {selectedRow ? (
           <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 type-small">
             <dt className="text-muted">{t("audit.time")}</dt>
-            <dd className="tabular">{new Date(selectedRow.ts).toLocaleString("es-EC")}</dd>
+            <dd className="tabular">{formatDateTime(selectedRow.ts)}</dd>
             <dt className="text-muted">{t("audit.actor")}</dt>
             <dd>
               {actorLabel(selectedRow.actor)}{" "}
@@ -273,11 +276,13 @@ export function AuditPage() {
               <span className="mono type-caption text-subtle">{selectedRow.event}</span>
             </dd>
             <dt className="text-muted">{t("audit.call")}</dt>
-            <dd className="mono" title={selectedRow.call_id ?? undefined}>
-              {selectedRow.call_id ? shortId(selectedRow.call_id) : "—"}
+            <dd>
+              <IdValue value={selectedRow.call_id} />
             </dd>
             <dt className="text-muted">{t("audit.hash")}</dt>
-            <dd className="mono">{selectedRow.hash_short}</dd>
+            <dd>
+              <IdValue value={selectedRow.hash} />
+            </dd>
           </dl>
         ) : null}
         <pre className="mono mt-4 overflow-auto rounded-sm border border-border bg-surface-2 p-2">

@@ -11,7 +11,7 @@ import { EmptyState, ErrorBanner, Skeleton } from "../../components/States";
 import { WeekGrid, type GridAppointment, guayaquilWallClock } from "../../components/WeekGrid";
 import { t } from "../../i18n/t";
 import { api, type Appointment } from "../../lib/api";
-import { formatDate, formatTime, shortId } from "../../lib/format";
+import { formatDate, formatDateTime, formatTime, shortId } from "../../lib/format";
 import { useAgenda } from "./useAgenda";
 
 const DAYS = [
@@ -288,9 +288,7 @@ export function AgendaPage() {
             <dt className="text-muted">{t("agenda.branchLabel")}</dt>
             <dd>{branchLabel(selectedAppointment.branch)}</dd>
             <dt className="text-muted">{t("agenda.start")}</dt>
-            <dd className="tabular">
-              {formatDate(selectedAppointment.start_at)} · {formatTime(selectedAppointment.start_at)}
-            </dd>
+            <dd className="tabular">{formatDateTime(selectedAppointment.start_at)}</dd>
             <dt className="text-muted">{t("agenda.end")}</dt>
             <dd className="tabular">{formatTime(selectedAppointment.end_at)}</dd>
             <dt className="text-muted">{t("agenda.status")}</dt>

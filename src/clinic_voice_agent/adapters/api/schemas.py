@@ -198,6 +198,7 @@ class AuditRowOut(BaseModel):
     actor: str
     event: str
     call_id: str | None = None
+    hash: str = ""
     hash_short: str
     payload: dict[str, Any] = Field(default_factory=dict)
 

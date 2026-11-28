@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatConfidenceInterval,
   formatCountdown,
+  formatDate,
+  formatDateTime,
   formatDuration,
   formatElapsed,
   formatMs,
+  formatNumber,
+  formatPercent,
+  formatScore,
+  formatTime,
   initials,
   shortId,
 } from "./format";
@@ -26,6 +33,27 @@ describe("format", () => {
     expect(formatMs(1200)).toBe("1,2 s");
     expect(formatMs(2000)).toBe("2 s");
     expect(formatMs(null)).toBe("—");
+  });
+
+  it("uses es-EC dates and times from one shared module (DESIGN §10)", () => {
+    expect(formatDate("2026-12-01T14:00:00-05:00")).toBe("1 dic 2026");
+    expect(formatTime("2026-12-01T09:00:00-05:00")).toBe("09:00");
+    expect(formatDateTime("2026-12-01T09:00:00-05:00")).toBe("1 dic 2026, 09:00");
+    expect(formatDateTime("2026-12-01T14:00:00-05:00")).toBe("1 dic 2026, 14:00");
+    expect(formatDateTime("not-a-date")).toBe("—");
+  });
+
+  it("uses es-EC decimals, percentages and scores (DESIGN §10)", () => {
+    expect(formatNumber(1234)).toBe("1.234");
+    expect(formatNumber(0.1234, 2)).toBe("0,12");
+    expect(formatPercent(0.762)).toBe("76,2\u00A0%");
+    expect(formatPercent(1)).toBe("100,0\u00A0%");
+    expect(formatPercent(null)).toBe("—");
+    expect(formatScore(0.1234)).toBe("0,12");
+    expect(formatScore(0.5)).toBe("0,50");
+    expect(formatScore(null)).toBe("—");
+    expect(formatConfidenceInterval(0.67, 0.82)).toBe("IC 95\u00A0%: 0,67–0,82");
+    expect(formatConfidenceInterval(null, 0.82)).toBe("—");
   });
 
   it("uses the design-system countdown tiers", () => {

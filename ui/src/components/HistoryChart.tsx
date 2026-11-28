@@ -9,6 +9,7 @@ import {
   YAxis,
 } from "recharts";
 import { t } from "../i18n/t";
+import { formatMs, formatPercent } from "../lib/format";
 
 export interface HistoryPoint {
   label: string;
@@ -23,12 +24,22 @@ export function HistoryChart({ points }: { points: HistoryPoint[] }) {
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={points}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
-            <XAxis dataKey="label" tick={{ fill: "var(--text-muted)", fontSize: 12 }} />
-            <YAxis yAxisId="left" domain={[0, 100]} tick={{ fill: "var(--text-muted)", fontSize: 12 }} />
+            <XAxis
+              dataKey="label"
+              tick={{ fill: "var(--text-muted)", fontSize: 10 }}
+              interval="preserveStartEnd"
+            />
+            <YAxis
+              yAxisId="left"
+              domain={[0, 1]}
+              tick={{ fill: "var(--text-muted)", fontSize: 10 }}
+              tickFormatter={(value: number) => formatPercent(value)}
+            />
             <YAxis
               yAxisId="right"
               orientation="right"
-              tick={{ fill: "var(--text-muted)", fontSize: 12 }}
+              tick={{ fill: "var(--text-muted)", fontSize: 10 }}
+              tickFormatter={(value: number) => formatMs(value)}
             />
             <ChartTooltip
               contentStyle={{
@@ -37,6 +48,12 @@ export function HistoryChart({ points }: { points: HistoryPoint[] }) {
                 borderRadius: 6,
                 fontSize: 12,
               }}
+              formatter={(value, name) => [
+                String(name) === t("evaluation.historyP95")
+                  ? formatMs(Number(value))
+                  : formatPercent(Number(value)),
+                String(name),
+              ]}
             />
             <Legend />
             <Line
@@ -73,8 +90,8 @@ export function HistoryChart({ points }: { points: HistoryPoint[] }) {
           {points.map((point) => (
             <tr key={point.label}>
               <td>{point.label}</td>
-              <td>{point.success_rate ?? t("evaluation.missing")}</td>
-              <td>{point.latency_p95_ms ?? t("evaluation.missing")}</td>
+              <td>{formatPercent(point.success_rate)}</td>
+              <td>{formatMs(point.latency_p95_ms)}</td>
             </tr>
           ))}
         </tbody>

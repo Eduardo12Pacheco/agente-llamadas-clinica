@@ -23,7 +23,8 @@ def _row(row: AuditEventRow) -> AuditRowOut:
         actor=row.actor,
         event=row.event,
         call_id=row.call_id,
-        hash_short=row.hash[:12],
+        hash=row.hash,
+        hash_short=row.hash[:8],
         payload=dict(row.payload or {}),
     )
 

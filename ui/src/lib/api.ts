@@ -173,6 +173,7 @@ export interface AuditRow {
   actor: string;
   event: string;
   call_id: string | null;
+  hash: string;
   hash_short: string;
   payload: Record<string, unknown>;
 }

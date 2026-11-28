@@ -54,7 +54,7 @@ describe("EvaluationPage", () => {
     renderWithProviders(<EvaluationPage />, { route: "/evaluacion" });
     expect(await screen.findByText("No se pudo cargar el informe.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Reintentar" }));
-    expect(await screen.findByText("100%")).toBeInTheDocument();
+    expect((await screen.findAllByText(/100,0\s%/)).length).toBeGreaterThan(0);
   });
 
   it("renders the four text KPI cards", async () => {
@@ -64,8 +64,20 @@ describe("EvaluationPage", () => {
     expect(screen.getByText("Fugas")).toBeInTheDocument();
     expect(screen.getByText("Violaciones de política")).toBeInTheDocument();
     expect(screen.getByText("Latencia p95")).toBeInTheDocument();
-    expect(screen.getByText("100%")).toBeInTheDocument();
-    expect(screen.getByText("1200 ms")).toBeInTheDocument();
+    expect(screen.getAllByText(/100,0\s%/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1,2 s").length).toBeGreaterThan(0);
+  });
+
+  it("renders the 95 % confidence interval with comma decimals (§10)", async () => {
+    mockFetch(
+      routes(() =>
+        jsonResponse(
+          evalRun({ summary: { ...evalRun().summary, success_rate_ci95: [0.67, 0.82] } }),
+        ),
+      ),
+    );
+    renderWithProviders(<EvaluationPage />, { route: "/evaluacion" });
+    expect(await screen.findByText(/IC 95\s%: 0,67–0,82/)).toBeInTheDocument();
   });
 
   it("renders em dashes for missing summary keys", async () => {
@@ -154,7 +166,7 @@ describe("EvaluationPage", () => {
       call_id: null,
       data: { run_id: "run-1", progress: 42, state: "running" },
     });
-    expect(await screen.findByText(/42%/)).toBeInTheDocument();
+    expect(await screen.findByText(/42,0\s%/)).toBeInTheDocument();
   });
 
   it("renders the accessible history table", async () => {
@@ -164,7 +176,7 @@ describe("EvaluationPage", () => {
       await screen.findByRole("table", { name: "Historial de evaluaciones (tabla accesible)" }),
     ).toBeInTheDocument();
     const table = screen.getByRole("table", { name: "Historial de evaluaciones (tabla accesible)" });
-    expect(within(table).getByText("100")).toBeInTheDocument();
-    expect(within(table).getByText("1200")).toBeInTheDocument();
+    expect(within(table).getByText(/100,0\s%/)).toBeInTheDocument();
+    expect(within(table).getByText("1,2 s")).toBeInTheDocument();
   });
 });
