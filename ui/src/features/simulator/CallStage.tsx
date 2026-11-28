@@ -6,7 +6,7 @@ import { Button } from "../../components/Button";
 import { EmptyState, ErrorBanner } from "../../components/States";
 import { Select } from "../../components/Select";
 import { t, type MessageKey } from "../../i18n/t";
-import { formatDuration, formatElapsed } from "../../lib/format";
+import { formatElapsed, formatMs } from "../../lib/format";
 import type { InputDevice } from "../../audio/devices";
 import { CallRing } from "./CallRing";
 import { DtmfKeypad } from "./DtmfKeypad";
@@ -28,11 +28,11 @@ export function LatencyBar({ latency }: { latency: SimLatency }) {
       className="flex flex-wrap gap-x-2 type-caption tabular text-subtle"
       aria-label={t("sim.latency")}
     >
-      <span>{t("sim.latencyEndpoint", { ms: Math.round(latency.endpoint_ms) })}</span>
-      <span>{t("sim.latencyStt", { ms: Math.round(latency.stt_ms) })}</span>
-      <span>{t("sim.latencyLlm", { ms: Math.round(latency.llm_total_ms) })}</span>
-      <span>{t("sim.latencyTts", { ms: Math.round(latency.tts_first_chunk_ms) })}</span>
-      <span>{t("sim.latencyFirstAudio", { ms: Math.round(latency.first_audio_ms) })}</span>
+      <span>{t("sim.latencyEndpoint", { ms: formatMs(latency.endpoint_ms) })}</span>
+      <span>{t("sim.latencyStt", { ms: formatMs(latency.stt_ms) })}</span>
+      <span>{t("sim.latencyLlm", { ms: formatMs(latency.llm_total_ms) })}</span>
+      <span>{t("sim.latencyTts", { ms: formatMs(latency.tts_first_chunk_ms) })}</span>
+      <span>{t("sim.latencyFirstAudio", { ms: formatMs(latency.first_audio_ms) })}</span>
     </p>
   );
 }
@@ -60,6 +60,7 @@ export interface CallStageProps {
   devices: InputDevice[];
   inputDevice: string;
   scenarioLabel?: string | null;
+  readOnly?: boolean;
   onStart: () => void;
   onHangup: () => void;
   onToggleMute: () => void;
@@ -81,6 +82,7 @@ export function CallStage({
   devices,
   inputDevice,
   scenarioLabel,
+  readOnly = false,
   onStart,
   onHangup,
   onToggleMute,
@@ -117,7 +119,7 @@ export function CallStage({
             {t(STATE_LABELS[state])}
           </p>
           <p className="type-caption tabular text-subtle">
-            {startedAt ? formatElapsed(startedAt, now) : formatDuration(0)}
+            {startedAt ? formatElapsed(startedAt, now) : "—"}
           </p>
         </div>
       </header>
@@ -153,7 +155,7 @@ export function CallStage({
                 ]}
               />
             </div>
-            {active ? (
+            {active && !readOnly ? (
               <>
                 <Button
                   variant="ghost"

@@ -1,6 +1,6 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test-utils";
 import { CallStage, type CallStageProps } from "./CallStage";
 
@@ -29,6 +29,10 @@ function props(overrides: Partial<CallStageProps> = {}): CallStageProps {
 }
 
 describe("CallStage", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it.each([
     ["idle", "Listo para llamar"],
     ["connecting", "Conectando…"],
@@ -119,5 +123,53 @@ describe("CallStage", () => {
     const input = screen.getByPlaceholderText("Escribir en vez de hablar");
     await userEvent.type(input, "Quiero una cita{Enter}");
     expect(onSendText).toHaveBeenCalledWith("Quiero una cita");
+  });
+
+  it("drives the ring and the header from the same state and ticks the timer", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-01T10:00:10Z"));
+    renderWithProviders(
+      <CallStage
+        {...props({
+          state: "speaking",
+          active: true,
+          startedAt: "2026-12-01T10:00:00Z",
+        })}
+      />,
+      { route: "/simulador" },
+    );
+    expect(screen.getByText("Hablando")).toBeInTheDocument();
+    expect(screen.getByText("10 s")).toBeInTheDocument();
+    expect(document.querySelector('[data-state="speaking"]')).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(5_000);
+    });
+    expect(screen.getByText("15 s")).toBeInTheDocument();
+  });
+
+  it("formats every latency chip with a single unit", () => {
+    renderWithProviders(
+      <CallStage
+        {...props({
+          state: "speaking",
+          active: true,
+          latestLatency: {
+            turn: 1,
+            endpoint_ms: 700,
+            stt_ms: 412,
+            llm_first_token_ms: 200,
+            llm_total_ms: 1250,
+            tts_first_chunk_ms: 180,
+            first_audio_ms: 980,
+          },
+        })}
+      />,
+      { route: "/simulador" },
+    );
+    expect(screen.getByText("Endpoint 700 ms")).toBeInTheDocument();
+    expect(screen.getByText("STT 412 ms")).toBeInTheDocument();
+    expect(screen.getByText("LLM 1,3 s")).toBeInTheDocument();
+    expect(screen.getByText("1.er audio 980 ms")).toBeInTheDocument();
+    expect(screen.queryByText(/ms ms/)).not.toBeInTheDocument();
   });
 });

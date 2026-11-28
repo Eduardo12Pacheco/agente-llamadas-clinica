@@ -42,7 +42,7 @@ export function ScenarioList({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <p className="truncate type-small font-medium" title={scenario.title}>{scenario.title}</p>
-                      {playing ? <Badge tone="accent">{t("sim.scenarioRunning", { title: scenario.title })}</Badge> : null}
+                      {playing ? <Badge tone="accent">{t("sim.scenarioActive")}</Badge> : null}
                     </div>
                     <p className="type-caption text-muted">{scenario.description}</p>
                   </div>

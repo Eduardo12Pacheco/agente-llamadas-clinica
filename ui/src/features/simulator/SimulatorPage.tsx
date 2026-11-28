@@ -137,6 +137,28 @@ export function SimulatorPage() {
     return latencies.at(-1) ?? null;
   }, [events]);
 
+  const stageState: SessionState = showScenario
+    ? scenarioState !== "idle"
+      ? scenarioState
+      : scenarioCallId
+        ? "listening"
+        : "connecting"
+    : session.state;
+  const stageActive = showScenario
+    ? stageState !== "idle" && stageState !== "ended" && stageState !== "error"
+    : session.active;
+
+  const stopScenario = useCallback(() => {
+    const callId = scenarioCallId;
+    setPlayingId(null);
+    setPlayingTitle(null);
+    setScenarioCallId(null);
+    setScenarioStartedAt(null);
+    if (callId) {
+      void api.hangup(callId).catch(() => undefined);
+    }
+  }, [scenarioCallId]);
+
   const startCall = useCallback(() => {
     setPlayingId(null);
     setPlayingTitle(null);
@@ -192,9 +214,9 @@ export function SimulatorPage() {
           />
         </aside>
         <CallStage
-          state={showScenario ? scenarioState : session.state}
+          state={stageState}
           startedAt={showScenario ? scenarioStartedAt : session.startedAt}
-          active={session.active}
+          active={stageActive}
           transcript={showScenario ? scenarioTurns : session.transcript}
           latestLatency={showScenario ? scenarioLatestLatency : session.latestLatency}
           degraded={session.degraded}
@@ -204,8 +226,9 @@ export function SimulatorPage() {
           devices={devices}
           inputDevice={session.inputDevice}
           scenarioLabel={playingTitle}
+          readOnly={showScenario}
           onStart={startCall}
-          onHangup={session.hangup}
+          onHangup={showScenario ? stopScenario : session.hangup}
           onToggleMute={session.toggleMute}
           onDigit={session.sendDtmf}
           onSendText={session.sendText}

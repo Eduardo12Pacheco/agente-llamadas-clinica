@@ -115,6 +115,9 @@ describe("SimulatorPage", () => {
           (init as RequestInit | undefined)?.method === "POST",
       ),
     ).toBe(true);
+    expect(await screen.findByText("En curso")).toBeInTheDocument();
+    expect(screen.queryByText("Listo para llamar")).not.toBeInTheDocument();
+    expect(document.querySelector('[data-state="idle"]')).toBeNull();
     const source = FakeEventSource.instances[0];
     source?.emit("call.state", {
       id: 1,
@@ -131,6 +134,8 @@ describe("SimulatorPage", () => {
       data: { role: "agent", text: "Buenos días, ¿en qué le ayudo?", turn: 1 },
     });
     expect(await screen.findByText("Escuchando")).toBeInTheDocument();
+    expect(document.querySelector('[data-state="listening"]')).not.toBeNull();
+    expect(screen.queryByText("Conectando…")).not.toBeInTheDocument();
     expect(await screen.findByText("Buenos días, ¿en qué le ayudo?")).toBeInTheDocument();
     expect((await screen.findAllByText(/Escenario en curso: Agendar limpieza/)).length).toBeGreaterThan(0);
   });
