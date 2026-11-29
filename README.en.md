@@ -40,12 +40,12 @@ pnpm --dir ui install --frozen-lockfile && pnpm --dir ui build && uv run clinic-
 
 Open `http://127.0.0.1:22005`, or try the terminal with `uv run clinic-voice chat --demo`.
 
-**Installer** — *available once release v0.1.0 exists*: `./install.sh --version 0.1.0`
+**Installer**: `./install.sh --version 0.1.0`
 
-**`uv tool`** — *available once release v0.1.0 exists*:
+**`uv tool`**:
 `uv tool install https://github.com/Eduardo12Pacheco/agente-llamadas-clinica/releases/download/v0.1.0/agente_llamadas_clinica-0.1.0-py3-none-any.whl`
 
-**Docker Compose** — *available with the v0.1.0 release bundle*:
+**Docker Compose** — with the v0.1.0 release bundle:
 
 ```bash
 unzip agente-llamadas-clinica-0.1.0-compose.zip && cd agente-llamadas-clinica-0.1.0-compose

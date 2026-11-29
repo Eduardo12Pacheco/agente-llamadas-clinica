@@ -124,13 +124,9 @@ verifica todo localmente y la release queda pendiente, sin inventar resultados.
 
 ## 7. Estado de la entrega
 
-La versión `0.1.0` todavía no está etiquetada: los jobs de GitHub Actions no arrancan por el
-bloqueo de facturación de la cuenta, y el bundle de Windows/macOS solo puede construirse en sus
-runners. Por eso `README.md` presenta primero la ruta desde el código fuente y marca las rutas de
-instalador, `uv tool` desde la release y Compose como «disponible cuando exista la release
-v0.1.0». Los artefactos locales verificados son el wheel, el bundle Linux y el
-`docker compose config`; los tres pasan sus pruebas. Esta sección se actualizará cuando exista el
-tag y los assets verificados.
+La versión `0.1.0` está publicada en GitHub Releases. El workflow de release construye el wheel,
+los bundles de Linux x64, macOS arm64 y Windows x64 y el bundle de Compose; prueba cada bundle y
+el instalador en su propio sistema antes de publicar, y adjunta `SHA256SUMS`.
 
 ## 8. Capturas y medios
 
