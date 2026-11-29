@@ -5,11 +5,10 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-> **Estado de `0.1.0`:** preparado y verificado localmente, **no publicado**. No existe el tag
-> `v0.1.0` ni assets de release: GitHub Actions sigue bloqueado por la facturación de la cuenta
-> privada (ver la sección de limitaciones del README).
+> **Estado de `0.1.0`:** publicado en GitHub Releases el 2026-11-28, con bundles para Linux x64,
+> macOS arm64 y Windows x64 construidos y probados en CI.
 
-## [0.1.0] - 2026-11-23 (sin publicar)
+## [0.1.0] - 2026-11-28
 
 ### Bug fixes
 

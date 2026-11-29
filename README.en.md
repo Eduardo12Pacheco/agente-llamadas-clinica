@@ -27,7 +27,7 @@ classified data, and asks a human to approve risky actions. No mandatory keys or
 - **Operations and measurement:** hash-chained audit, expiring approvals, handoff, consent-based
   recording, role-based console, and 56 scenarios (22 adversarial) gating CI.
 
-> **Release `v0.1.0` pending:** it is not published yet; until then, install from source with the three commands below.
+> **Release `v0.1.0` published:** use the installers or install from source with the three commands below.
 ## Quickstart
 
 **From source (works today; needs Python 3.12, uv, Node 24 and pnpm):**
@@ -167,9 +167,8 @@ by `scripts/capture_media.sh` from the Playwright video.
   match (16.7 % vs the 75 % target) is not met and is published as measured.
 - Twilio is verified only with schema-derived fixtures; there is no real PSTN trunk.
 - `qwen2.5:7b-instruct` quality is measured (14/56 scenarios, 25 %); no thresholds were tuned.
-- Release `v0.1.0` is **pending**: GitHub Actions does not start because of the private account
-  billing lock; there is no tag or published asset. The Windows and macOS bundles were **never built**
-  (no runner available) and are not CI-tested; the wheel and the Linux bundle were verified locally.
+- Release `v0.1.0` ships Linux x64, macOS arm64 and Windows x64 bundles, built and tested in CI
+  (bundle and installer smoke on all three systems).
 - Spanish only (`es`); no outbound dialling, multi-clinic tenancy or PDF ingestion.
 
 ## License
