@@ -28,7 +28,7 @@ dependencies = [
   "structlog>=26.1,<27",
   "pyyaml>=6.0.4,<7",
   "tzdata>=2026.6",
-  "sqlalchemy==2.0.58",
+  "sqlalchemy==2.1.9",
   "alembic==1.20.1",
   "argon2-cffi==25.1.0",
   "langchain-core==1.8.4",
