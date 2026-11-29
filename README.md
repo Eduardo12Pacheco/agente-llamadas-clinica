@@ -27,7 +27,7 @@ obligatorias. **Clínica ficticia con datos sintéticos — demostración de por
 - **Operación y medición:** auditoría encadenada, aprobaciones con vencimiento, handoff, grabación
   con consentimiento, consola con roles y 56 escenarios (22 adversarios) que gatean el CI.
 
-> **Release `v0.1.0` pendiente:** todavía no está publicada; hasta entonces, instale desde el código fuente con los tres comandos de abajo.
+> **Release `v0.1.0` publicada:** use los instaladores o instale desde el código fuente con los tres comandos de abajo.
 ## Inicio rápido
 **Desde el código fuente (funciona hoy; requiere Python 3.12, uv, Node 24 y pnpm):**
 
@@ -158,9 +158,8 @@ por defecto no escribe en el repositorio). El GIF se regenera con `scripts/captu
 - Audio sintético: WER optimista, sin ruido ni acentos reales; la cédula exacta (16.7 % frente al 75 %) no cumple y se publica tal cual.
 - Twilio se verifica solo con fixtures del esquema documentado; no hay troncal PSTN real.
 - La calidad con `qwen2.5:7b-instruct` es la medida (14/56 escenarios, 25 %); no se ajustaron umbrales.
-- La release `v0.1.0` está **pendiente**: GitHub Actions no arranca por el bloqueo de facturación de
-  la cuenta privada; no hay tag ni assets publicados. Los bundles de Windows y macOS **nunca se construyeron**
-  (sin runner) y no están probados en CI; wheel y bundle Linux se verificaron localmente.
+- La release `v0.1.0` incluye bundles para Linux x64, macOS arm64 y Windows x64, construidos y
+  probados en CI (smoke del bundle e instalador en los tres sistemas).
 - Solo español (`es`); sin llamadas salientes, multi-clínica ni ingesta de PDF.
 
 ## Licencia

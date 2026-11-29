@@ -65,10 +65,10 @@ def test_capture_command_is_documented_where_media_is_described() -> None:
         assert "pnpm --dir ui capture" in _text(readme)
 
 
-def test_readmes_announce_the_pending_release_above_the_quickstart() -> None:
+def test_readmes_announce_the_published_release_above_the_quickstart() -> None:
     cases = (
-        (README, "## Inicio rápido", ("v0.1.0", "pendiente", "código fuente")),
-        (README_EN, "## Quickstart", ("v0.1.0", "pending", "source")),
+        (README, "## Inicio rápido", ("v0.1.0", "publicada", "código fuente")),
+        (README_EN, "## Quickstart", ("v0.1.0", "published", "source")),
     )
     for path, heading, markers in cases:
         lines = _text(path).splitlines()
@@ -80,19 +80,15 @@ def test_readmes_announce_the_pending_release_above_the_quickstart() -> None:
         assert "uv sync --locked" in quickstart, f"{path.name} lacks the from-source command"
 
 
-def test_readmes_limit_windows_and_macos_to_never_built() -> None:
+def test_readmes_state_the_ci_built_bundles() -> None:
     spanish = _section(_text(README), "## Limitaciones")
     english = _section(_text(README_EN), "## Limitations")
-    assert "nunca se construyeron" in spanish, (
-        "README.md must say the Windows/macOS bundles were never built"
-    )
-    assert "sin runner" in spanish, "README.md must explain that no runner built the bundles"
-    assert "never built" in english, (
-        "README.en.md must say the Windows/macOS bundles were never built"
-    )
-    assert "no runner" in english, "README.en.md must explain that no runner built the bundles"
-    assert "no están probados en CI" in spanish
-    assert "not CI-tested" in english
+    assert "nunca se construyeron" not in spanish
+    assert "never built" not in english
+    assert "pendiente" not in spanish.lower()
+    assert "pending" not in english.lower()
+    assert "construidos y\n  probados en CI" in spanish
+    assert "built and tested in CI" in english
     for limitation in (spanish, english):
         lowered = limitation.lower()
         assert "release `v0.1.0`" in lowered
@@ -100,10 +96,10 @@ def test_readmes_limit_windows_and_macos_to_never_built() -> None:
     assert "16.7 %" in spanish, "the measured national-ID exact match must stay visible"
 
 
-def test_changelog_does_not_present_0_1_0_as_published() -> None:
+def test_changelog_records_0_1_0_as_published() -> None:
     text = _text(CHANGELOG)
     head = text[:1500].lower()
     assert "0.1.0" in head
-    assert "no publicado" in head or "not published" in head, (
-        "CHANGELOG.md must state that 0.1.0 is prepared but not published"
-    )
+    assert "no publicado" not in head
+    assert "sin publicar" not in head
+    assert "publicado en github releases" in head
