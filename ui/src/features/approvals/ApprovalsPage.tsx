@@ -98,7 +98,13 @@ export function ApprovalsPage() {
         ) : (
           <ul className="flex flex-col gap-3">
             {rows.map((row) => {
-              const countdown = formatCountdown(new Date(row.expires_at).getTime() - now);
+              // The API computes countdown_s with its own clock (a fixed demo clock in demo
+              // mode), so count down from it instead of comparing expires_at to the browser clock.
+              const remainingMs =
+                row.countdown_s !== null
+                  ? row.countdown_s * 1000 - Math.max(0, now - approvals.dataUpdatedAt)
+                  : new Date(row.expires_at).getTime() - now;
+              const countdown = formatCountdown(remainingMs);
               const expired = countdown.tone === "expired";
               const countdownTone =
                 countdown.tone === "danger" || countdown.tone === "expired"

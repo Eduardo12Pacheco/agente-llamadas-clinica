@@ -80,6 +80,15 @@ describe("ApprovalsPage", () => {
     expect(screen.getByText("Riesgo alto")).toBeInTheDocument();
   });
 
+  it("counts down from the server countdown, not the browser clock", async () => {
+    // The demo API runs on a fixed demo clock; the browser clock can be days ahead of it.
+    vi.spyOn(Date, "now").mockReturnValue(new Date("2026-12-09T10:00:00-05:00").getTime());
+    mockFetch(routes(() => jsonResponse([approval({ countdown_s: 600 })])));
+    renderWithProviders(<ApprovalsPage />, { route: "/aprobaciones" });
+    expect(await screen.findByTestId("approval-countdown")).toHaveTextContent("10:00");
+    expect(screen.getByRole("button", { name: "Aprobar" })).toBeEnabled();
+  });
+
   it("approves through the API", async () => {
     const user = userEvent.setup();
     const fetchMock = mockFetch(routes(() => jsonResponse([approval()])));
@@ -129,7 +138,7 @@ describe("ApprovalsPage", () => {
   });
 
   it("disables approve when the approval already expired", async () => {
-    mockFetch(routes(() => jsonResponse([approval({ expires_at: "2020-01-01T00:00:00-05:00" })])));
+    mockFetch(routes(() => jsonResponse([approval({ expires_at: "2020-01-01T00:00:00-05:00", countdown_s: 0 })])));
     renderWithProviders(<ApprovalsPage />, { route: "/aprobaciones" });
     const approve = await screen.findByRole("button", { name: "Aprobar" });
     expect(approve).toBeDisabled();
@@ -147,7 +156,12 @@ describe("ApprovalsPage", () => {
     vi.spyOn(Date, "now").mockReturnValue(now);
     mockFetch(
       routes(() =>
-        jsonResponse([approval({ expires_at: new Date(now + remaining).toISOString() })]),
+        jsonResponse([
+          approval({
+            expires_at: new Date(now + remaining).toISOString(),
+            countdown_s: remaining / 1000,
+          }),
+        ]),
       ),
     );
     renderWithProviders(<ApprovalsPage />, { route: "/aprobaciones" });
