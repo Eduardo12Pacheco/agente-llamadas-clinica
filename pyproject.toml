@@ -43,7 +43,7 @@ dependencies = [
   "faster-whisper==1.2.1",
   "ctranslate2==4.9.1",
   "tokenizers==0.23.3",
-  "huggingface-hub==2.4.0",
+  "huggingface-hub==2.5.0",
   "av==19.0.2",
   "fastapi==0.165.0",
   "uvicorn==0.54.0",
