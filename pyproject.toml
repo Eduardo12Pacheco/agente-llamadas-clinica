@@ -55,7 +55,7 @@ clinic-voice = "clinic_voice_agent.adapters.cli.main:app"
 
 [project.optional-dependencies]
 openai = [
-    "langchain-openai==1.8.5",
+    "langchain-openai==1.8.6",
 ]
 
 [dependency-groups]
@@ -71,7 +71,7 @@ dev = [
   "pip-audit>=2.10.1",
   "types-PyYAML",
   "respx==0.23.1",
-  "langchain-openai==1.8.5",
+  "langchain-openai==1.8.6",
   "openai==2.45.0",
   "pyinstaller==6.22.3",
   "pyinstaller-hooks-contrib==2026.10",
