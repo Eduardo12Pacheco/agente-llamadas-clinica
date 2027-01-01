@@ -199,7 +199,7 @@ jobs:
           retention-days: 7
       - name: Create the GitHub release
         if: github.event_name == 'push' || inputs.dry_run != true
-        uses: softprops/action-gh-release@v3.0.4
+        uses: softprops/action-gh-release@v3.1.1
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
           name: ${{ inputs.tag || github.ref_name }}
